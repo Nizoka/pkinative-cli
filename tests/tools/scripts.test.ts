@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { probeBundle, externalRequires } from '../../scripts/lib/bundle-probe.ts';
 import { compareEntries, listFindings, manifestEntries, manifestShapeFindings, roleOf } from '../../scripts/lib/package-files.ts';
-import { decideNpmDrift, parseNpmView } from '../../scripts/check-npm-drift.ts';
+import { decideNpmDrift, decideReleaseAssets, parseNpmView, parseRelease, releaseAssetNames, releaseTarballUrl, REPOSITORY, type ReleaseState } from '../../scripts/check-npm-drift.ts';
 import { planRelease, parseArgs as releaseArgs } from '../../scripts/release-prepare.ts';
 import { parseArgs, selectSteps, STEPS } from '../../scripts/gate.ts';
 import { checkAgentBudgets, checkAgentConfig, claudeImports, crlfTextFiles, parseLsFilesEol, ruleHasPaths } from '../../scripts/lib/agent-config.ts';
@@ -107,6 +107,43 @@ describe('check-npm-drift', () => {
         const bad = decideNpmDrift('1.0.0', { found: true, distTags: { latest: '1.0.0', next: '2.0.0' }, versions: ['0.2.0', '1.0.0'] });
         expect(bad.join('\n')).toMatch(/pre-1.0 version\(s\) 0.2.0/);
         expect(bad.join('\n')).toMatch(/dist-tag next points at 2.0.0/);
+    });
+
+    const names = releaseAssetNames('1.1.0');
+    const release = (over: Partial<Extract<ReleaseState, { found: true }>> = {}): ReleaseState => ({ found: true, draft: false, assets: names, tarballStatus: 200, ...over });
+
+    it('names the six files the attest job uploads, in its order, and the public tarball URL', () => {
+        expect(names).toEqual(['pkinative-cli-1.1.0.tgz', 'pkinative-cli-1.1.0.cdx.json', 'pkinative-cli-1.1.0.spdx.json', 'pkinative-cli-1.1.0.toolchain.cdx.json', 'pkinative-cli-1.1.0.sigstore.json', 'SHA256SUMS']);
+        // One list, two readers: the upload of publish.yml names the same six.
+        const publish = readFileSync('.github/workflows/publish.yml', 'utf8').replace(/\r\n/g, '\n');
+        const upload = /gh release upload "v\$\{VERSION\}" \\\n((?:\s+"[^"]+" \\\n)+)/.exec(publish)?.[1] ?? '';
+        expect([...upload.matchAll(/"([^"]+)"/g)].map((m) => (m[1] ?? '').split('${VERSION}').join('1.1.0'))).toEqual(names);
+        expect(releaseTarballUrl('1.1.0')).toBe(`https://github.com/${REPOSITORY}/releases/download/v1.1.0/pkinative-cli-1.1.0.tgz`);
+        const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { repository?: { url?: string } | string };
+        expect(JSON.stringify(pkg.repository)).toContain(REPOSITORY);
+    });
+
+    it('passes a release that carries its six files and serves the tarball, a file added by hand included', () => {
+        expect(decideReleaseAssets('1.1.0', release())).toEqual([]);
+        expect(decideReleaseAssets('1.1.0', release({ assets: [...names, 'notes.pdf'] }))).toEqual([]);
+    });
+
+    it('reports a missing release, a draft, a missing file, SHA256SUMS included, and a tarball not served', () => {
+        expect(decideReleaseAssets('1.1.0', { found: false })).toEqual([expect.stringContaining('the GitHub release v1.1.0 does not exist')]);
+        expect(decideReleaseAssets('1.1.0', release({ draft: true }))).toEqual([expect.stringContaining('still a draft')]);
+        expect(decideReleaseAssets('1.1.0', release({ assets: names.filter((n) => n !== 'SHA256SUMS') }))).toEqual([expect.stringContaining('does not carry SHA256SUMS —')]);
+        expect(decideReleaseAssets('1.1.0', release({ assets: [], tarballStatus: 404 }))).toEqual([
+            expect.stringContaining(`does not carry ${names.join(', ')}`),
+            expect.stringContaining('pkinative-cli-1.1.0.tgz answers 404'),
+        ]);
+    });
+
+    it('reads the API answer, a 404 as no release, and anything else as an error rather than a verdict', () => {
+        const body = JSON.stringify({ draft: false, assets: [{ name: 'SHA256SUMS', size: 1 }, { size: 3 }] });
+        expect(parseRelease(200, body, 200)).toEqual({ found: true, draft: false, assets: ['SHA256SUMS'], tarballStatus: 200 });
+        expect(parseRelease(404, '{"message":"Not Found"}', 0)).toEqual({ found: false });
+        expect(() => parseRelease(403, '{"message":"API rate limit exceeded"}', 0)).toThrow('answered 403');
+        expect(() => parseRelease(200, '{"assets":[]}', 200)).toThrow('without `draft` or `assets`');
     });
 });
 

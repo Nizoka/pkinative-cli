@@ -19,6 +19,7 @@ import { generatedDocs } from './lib/docs.ts';
 import { findNonEnglishProse } from './lib/prose-language.ts';
 import { BUDGETS, LEGAL_FILES, listFindings, manifestShapeFindings, PACKAGE_FILES_MANIFEST, sha256, type PackageFilesManifest } from './lib/package-files.ts';
 import { checkFunding } from './lib/funding.ts';
+import { SURFACE_PATH, surfaceSyncFindings } from './lib/cli-surface.ts';
 import { SAMPLES } from './lib/sample-plan.ts';
 import { ps1Script, samplePath, shScript } from './lib/samples.ts';
 import { surfaceDocument } from './lib/surface.ts';
@@ -321,6 +322,12 @@ function agentBudget(): string[] {
     return checkAgentBudgets({ claudeMd: read('CLAUDE.md'), resolveImport: optional, copilot: optional('.github/copilot-instructions.md'), rules });
 }
 
+/** docs/assets/surface.json, the release's command surface for the engine's satellites:sync, is current (issue #16). */
+function surfaceSync(): string[] {
+    const optional = (file: string): string | null => (existsSync(join(ROOT, file)) ? read(file) : null);
+    return surfaceSyncFindings(optional(SURFACE_PATH), optional(`release-notes/v${pkg.version}.md`), pkg.engines.node);
+}
+
 /** The ways to fund the project agree everywhere, and the Bitcoin address passes its checksum (scripts/lib/funding.ts). */
 function funding(): string[] {
     return checkFunding({ fundingYml: read('.github/FUNDING.yml'), packageFunding: (pkg as { funding?: unknown }).funding, readme: read('README.md'), support: read('SUPPORT.md'), fundingJson: read('funding.json') });
@@ -381,10 +388,11 @@ export const RULES: readonly Rule[] = [
     { id: 'links', holds: 'every relative Markdown link and heading anchor resolves', check: links },
     { id: 'pr-template', holds: 'the PR template and CONTRIBUTING.md carry the same checklist', check: prTemplate },
     { id: 'agents', holds: 'settings.json, the guard hook (node --check) and ai-governance.json agree: attribution off, every HITL family denied per shell tool, the hook wired for Bash and PowerShell through $CLAUDE_PROJECT_DIR; no attribution trailer', check: agents },
-    { id: 'agent-budget', holds: 'CLAUDE.md starts with @AGENTS.md; CLAUDE.md and AGENTS.md ≤ 120 lines; what every session loads ≤ 16 KiB; every rule is scoped by paths', check: agentBudget },
+    { id: 'agent-budget', holds: 'CLAUDE.md starts with @AGENTS.md; CLAUDE.md and AGENTS.md ≤ 120 lines; what every session loads ≤ 12 KiB; every rule is scoped by paths', check: agentBudget },
     { id: 'package-files', holds: 'the pinned tarball list obeys the packing rules and the legal texts are unchanged', check: packageFiles },
     { id: 'adr', holds: 'ADRs are numbered without gaps and carry a status', check: adrs },
     { id: 'prose-language', holds: 'the Markdown docs and llms.txt are English: no line of another Latin-script language, no mojibake', check: proseLanguage },
+    { id: 'surface-sync', holds: 'docs/assets/surface.json equals a fresh computation of the command surface (scripts/lib/cli-surface.ts), its release-time facts excepted', check: surfaceSync },
     { id: 'funding', holds: 'FUNDING.yml, package.json, README.md, SUPPORT.md and funding.json name the same channels and one Bitcoin address, whose bech32 checksum holds', check: funding },
     { id: 'eol-lf', holds: 'every tracked text blob is LF (git ls-files --eol; -text and binary paths exempt)', check: eolLf },
 ];

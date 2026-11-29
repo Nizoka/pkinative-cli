@@ -15,3 +15,16 @@ describe('flag choices', () => {
         }
     });
 });
+
+describe('flag defaults', () => {
+    it('states every registry default in the help of the command, and only for a valued flag of its choices', async () => {
+        const { COMMAND_USAGE } = await import('../../src/commands/usage.js');
+        const withDefault = COMMANDS.flatMap((c) => [...c.flags, ...c.subcommands.flatMap((s) => s.flags)].filter((f) => f.default !== undefined).map((f) => ({ c: c.name, f })));
+        expect(withDefault.length).toBeGreaterThanOrEqual(4);
+        for (const { c, f } of withDefault) {
+            expect(f.value?.split('|'), `${c} --${f.name}`).toContain(f.default);
+            const line = (COMMAND_USAGE[c] ?? '').split('\n').find((l) => l.trimStart().startsWith(`--${f.name} `));
+            expect(line, `${c} --${f.name}`).toContain(`(default ${f.default ?? ''})`);
+        }
+    });
+});

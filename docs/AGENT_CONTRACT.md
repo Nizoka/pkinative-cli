@@ -69,7 +69,7 @@ The CLI adds nothing to an engine result except where it is a CLI view: `key` an
 | Flag | Effect |
 |---|---|
 | `--summary` | The command's minimal JSON shape (codes instead of full reasons, names instead of objects) |
-| `--fields a,b.c` | Keep only these dot-paths; a segment on an array maps over it; unknown paths are omitted |
+| `--fields a,b.c` | Keep only these dot-paths; a segment on an array maps over it; unknown paths are omitted — under an array, a path no element has is omitted, and an element without a path another element has is `null`, so indices line up |
 | (default under `--json`) | Compact JSON, no indentation; `--pretty` indents |
 | `--quiet` | No text notes or diagnostics on stderr (the envelope still carries diagnostics) |
 
@@ -78,6 +78,9 @@ The CLI adds nothing to an engine result except where it is a CLI view: `key` an
 - Time: `--at <ISO 8601 | epoch ms | now>`, UTC unless zoned. Pin it for reproducible verdicts.
 - Secrets: `PKINATIVE_PASSWORD`, `--password-file` or `--password-stdin` — never a flag value (refused, exit 2).
 - `--dry-run` validates every input and writes nothing.
+- Flag defaults that do not depend on other flags are in the manifest (`"default"` on the flag) and in `docs/assets/surface.json` (`structured.flagDefaults`), the release's whole command surface as one file.
+- Post-quantum: a key `kind` may be `ml-dsa-44|65|87`, `slh-dsa-…` (twelve sets) or `ml-kem-512|768|1024`. An ML-DSA signature is verified where the host verifies it; otherwise `E_UNSUPPORTED` with `pkiCode: "PKI_CRYPTO_KEY_UNSUPPORTED"` (a `verify-signature`) or the reason `PKI_REASON_SIGNATURE_NOT_CHECKED` (a verdict): run on another Node.js line, never conclude the signature is bad. Signing with an ML-DSA key is `E_UNSUPPORTED`.
+- `PKINATIVE_DEBUG=1` adds a stack trace to stderr for an unexpected `E_RUNTIME` only: every other class names its cause.
 - `--help` is text for people, whatever `--json` says, and `--version --json` is one JSON object on stdout; neither writes an envelope on stderr. The machine form of every command, flag and operand is `pkinative schema manifest`.
 - Each flag is given once unless the manifest marks it `repeatable`; a subcommand takes at most `operands.max` positional arguments. Anything else is exit 2, so a verdict never depends on argument order.
 - Specs (`cert create`, `csr create`, `asn1 encode`, `cert encode`) are JSON files or stdin (`-`); their schemas: `pkinative schema cert-spec | csr-spec | asn1-spec | cert-encode-spec` (one `$defs` entry per `cert encode` structure).

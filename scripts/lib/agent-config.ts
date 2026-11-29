@@ -133,8 +133,8 @@ export function checkAgentConfig(input: AgentConfigInput): string[] {
 
 // ── agent-budget: what every session loads ────────────────────────────
 
-/** Bytes CLAUDE.md plus its imports plus every unscoped rule may load into every session. */
-export const CLAUDE_CONTEXT_BUDGET = 16 * 1024;
+/** Bytes CLAUDE.md plus its imports plus every unscoped rule may load into every session (12 KiB, as the engine since 1.1.0). */
+export const CLAUDE_CONTEXT_BUDGET = 12 * 1024;
 /** Lines of CLAUDE.md and of AGENTS.md: a longer always-loaded file belongs in a scoped rule. */
 export const INSTRUCTION_LINE_BUDGET = 120;
 /** Bytes of .github/copilot-instructions.md, which Copilot loads on every request. */

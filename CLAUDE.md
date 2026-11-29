@@ -10,3 +10,4 @@ Everything in AGENTS.md applies; this file holds only what is specific to Claude
 - Area rules `.claude/rules/*.md` load themselves when you read a file in their `paths`; do not open `.github/instructions/` (the same text), and never edit a rule: edit the instruction file, then `npm run agents:rules`.
 - `.claude/hooks/guard.mjs` (PreToolUse on `Bash|PowerShell`) denies the maintainer's acts — publishing, pushing, tagging, `gh` writes (.github/AGENT_RULES.md): prepare, then stop. Attribution is off (`attribution.commit` is `""`): no `Co-Authored-By` trailer.
 - Plans name the files, the commands and the expected gate outcome, and summarise gate output.
+- A new pkinative minor: the `/engine-bump` skill (`.claude/skills/engine-bump/`) is the procedure.

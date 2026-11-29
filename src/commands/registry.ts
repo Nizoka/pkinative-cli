@@ -14,6 +14,8 @@ export interface FlagSpec {
     readonly value?: string;
     /** May be given several times. */
     readonly repeatable?: boolean;
+    /** The value used when the flag is absent and the default does not depend on other flags; the help states it too. */
+    readonly default?: string;
 }
 
 /**
@@ -129,7 +131,7 @@ export const COMMANDS: readonly CommandSpec[] = [
             input, format,
             { name: 'alg', value: 'SHA-1|SHA-256|SHA-384|SHA-512' },
             { name: 'separator', value: 'text' },
-            { name: 'case', value: 'upper|lower' },
+            { name: 'case', value: 'upper|lower', default: 'upper' },
             { name: 'webcrypto' },
             { name: 'key-id' },
             { name: 'shake256', value: 'bytes' },
@@ -199,7 +201,7 @@ export const COMMANDS: readonly CommandSpec[] = [
     },
     {
         name: 'cms', group: 'Signatures & time-stamps', summary: 'Sign, verify and inspect CMS SignedData (RFC 5652)', flags: [], subcommands: [
-            { name: 'sign', summary: 'Sign content into a SignedData', flags: [{ name: 'content', value: 'file' }, { name: 'content-digest', value: 'hex' }, { name: 'cert', value: 'file' }, chainFlag, { name: 'crl', value: 'file', repeatable: true }, { name: 'detached' }, { name: 'content-type', value: 'oid' }, { name: 'sid', value: 'issuer-serial|ski' }, { name: 'signing-time', value: 'instant|now|none' }, { name: 'no-signing-certificate' }, { name: 'no-algorithm-protection' }, { name: 'signed-attribute', value: 'file', repeatable: true }, { name: 'unsigned-attribute', value: 'file', repeatable: true }, ...signing, ...artefact] },
+            { name: 'sign', summary: 'Sign content into a SignedData', flags: [{ name: 'content', value: 'file' }, { name: 'content-digest', value: 'hex' }, { name: 'cert', value: 'file' }, chainFlag, { name: 'crl', value: 'file', repeatable: true }, { name: 'detached' }, { name: 'content-type', value: 'oid' }, { name: 'sid', value: 'issuer-serial|ski', default: 'issuer-serial' }, { name: 'signing-time', value: 'instant|now|none' }, { name: 'no-signing-certificate' }, { name: 'no-algorithm-protection' }, { name: 'signed-attribute', value: 'file', repeatable: true }, { name: 'unsigned-attribute', value: 'file', repeatable: true }, ...signing, ...artefact] },
             { name: 'verify', summary: 'Verify a SignedData: signatures, chains, time-stamps', flags: [input, { name: 'content', value: 'file' }, { name: 'content-digest', value: 'hex' }, { name: 'trust', value: 'file', repeatable: true }, { name: 'untrusted', value: 'file', repeatable: true }, { name: 'purpose', value: 'name|oid', repeatable: true }, { name: 'crl', value: 'file', repeatable: true }, { name: 'ocsp', value: 'file', repeatable: true }, { name: 'require-revocation' }, { name: 'at', value: 'instant' }, { name: 'at-timestamp' }, { name: 'require-signing-certificate' }, { name: 'require-algorithm-protection' }, { name: 'allow-trailing' }, format] },
             { name: 'inspect', summary: 'Decode a SignedData', flags: [input, { name: 'allow-trailing' }, format] },
             { name: 'verify-signer', summary: 'Verify one signer signature against a certificate', flags: [input, { name: 'cert', value: 'file' }, { name: 'signer-index', value: 'n' }, { name: 'content', value: 'file' }, format] },
@@ -209,7 +211,7 @@ export const COMMANDS: readonly CommandSpec[] = [
     },
     {
         name: 'tsp', group: 'Signatures & time-stamps', summary: 'RFC 3161 time-stamp requests, tokens and verdicts', flags: [], subcommands: [
-            { name: 'request', summary: 'Build a time-stamp request', flags: [{ name: 'data', value: 'file' }, { name: 'digest', value: 'hex' }, { name: 'hash', value: 'SHA-256|SHA-384|SHA-512' }, { name: 'nonce', value: 'n|random' }, { name: 'policy', value: 'oid' }, { name: 'no-cert-req' }, ...artefact, label] },
+            { name: 'request', summary: 'Build a time-stamp request', flags: [{ name: 'data', value: 'file' }, { name: 'digest', value: 'hex' }, { name: 'hash', value: 'SHA-256|SHA-384|SHA-512', default: 'SHA-256' }, { name: 'nonce', value: 'n|random' }, { name: 'policy', value: 'oid' }, { name: 'no-cert-req' }, ...artefact, label] },
             { name: 'inspect', summary: 'Decode a response, a token or a TSTInfo', flags: [input, { name: 'as', value: 'response|token|tstinfo' }, format] },
             { name: 'inspect-request', summary: 'Decode a time-stamp request', flags: [input, format] },
             { name: 'verify', summary: 'Verify a time-stamp token or response', flags: [{ name: 'token', value: 'file' }, { name: 'response', value: 'file' }, { name: 'request', value: 'file' }, { name: 'data', value: 'file' }, { name: 'digest', value: 'hex' }, { name: 'trust', value: 'file', repeatable: true }, { name: 'untrusted', value: 'file', repeatable: true }, { name: 'crl', value: 'file', repeatable: true }, { name: 'ocsp', value: 'file', repeatable: true }, { name: 'require-revocation' }, { name: 'at', value: 'instant' }, { name: 'allow-noncritical-eku' }, format], operands: { max: 1, for: ['response', 'token'] } },
@@ -226,7 +228,7 @@ export const COMMANDS: readonly CommandSpec[] = [
             { name: 'inspect', summary: 'Describe the structure without the password', flags: [input, format] },
             { name: 'verify-mac', summary: 'Verify the integrity MAC', flags: [input, { name: 'password-file', value: 'file' }, { name: 'password-stdin' }, format] },
             { name: 'bags', summary: 'List every bag, decrypting the encrypted contents', flags: [input, { name: 'password-file', value: 'file' }, { name: 'password-stdin' }, format] },
-            { name: 'open', summary: 'Open: verify, decrypt, import keys, export certificates', flags: [input, { name: 'password-file', value: 'file' }, { name: 'password-stdin' }, { name: 'allow-unverified-integrity' }, { name: 'rsa-scheme', value: 'pkcs1|pss' }, { name: 'hash', value: 'SHA-256|SHA-384|SHA-512' }, { name: 'certs-out', value: 'file' }, format] },
+            { name: 'open', summary: 'Open: verify, decrypt, import keys, export certificates', flags: [input, { name: 'password-file', value: 'file' }, { name: 'password-stdin' }, { name: 'allow-unverified-integrity' }, { name: 'rsa-scheme', value: 'pkcs1|pss' }, { name: 'hash', value: 'SHA-256|SHA-384|SHA-512', default: 'SHA-256' }, { name: 'certs-out', value: 'file' }, format] },
         ],
     },
     { name: 'doctor', group: 'Meta', summary: 'Offline preflight: Node.js floor, pkinative, Web Crypto', subcommands: [], flags: [format] },

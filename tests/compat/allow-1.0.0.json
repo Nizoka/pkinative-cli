@@ -1,0 +1,70 @@
+{
+  "$comment": "Files and tests of the v1.0.0 test suite that scripts/run-compat.ts does not run against the current sources. Every entry carries a reason and a kind: \"tree\" for a test of the repository (its docs, its workflows, its tooling, a list it holds to the current tree) rather than of the CLI, \"behaviour\" for an assertion the CLI changed on purpose — each such change is named in release-notes/v1.1.0.md. An entry with \"tests\" excludes only those tests of the file, by their full vitest name (describe chain and title, space-joined); the rest of the file runs.",
+  "tag": "v1.0.0",
+  "exclude": [
+    {
+      "pattern": "tests/docs/**",
+      "kind": "tree",
+      "reason": "Repository-tree tests (the verify-docs rules, the help and registry parity, the surface matrix, the fixture pins), not CLI behaviour: the current suite covers today's tree."
+    },
+    {
+      "pattern": "tests/tools/**",
+      "kind": "tree",
+      "reason": "Repository-tree tests (workflow pins, the guard hook, the release tooling, the mutation runner), not CLI behaviour: the current suite covers today's tree."
+    },
+    {
+      "pattern": "tests/cli.test.ts",
+      "kind": "behaviour",
+      "tests": ["run: a command prints a stack trace with PKINATIVE_DEBUG=1"],
+      "reason": "1.1.0 prints the PKINATIVE_DEBUG stack only for an unexpected E_RUNTIME (#9): the v1.0.0 test expects one for a usage error (limits --max-depth x, E_USAGE), which is now the one-line envelope alone."
+    },
+    {
+      "pattern": "tests/commands/meta.test.ts",
+      "kind": "behaviour",
+      "tests": [
+        "doctor passes a sound runtime and names each failing check",
+        "doctor words each detail by its outcome"
+      ],
+      "reason": "The engine pin moved from ^1.0.0 to ^1.1.0: the v1.0.0 'sound runtime' fixture reports pkinative 1.0.0, which doctor now rightly says does not satisfy the pin. The check itself is unchanged; the current suite runs it with a 1.1.0 runtime."
+    },
+    {
+      "pattern": "tests/commands/meta.test.ts",
+      "kind": "behaviour",
+      "tests": [
+        "explain lists codes, by family",
+        "schema derives the manifest from the registry"
+      ],
+      "reason": "Additive counts of pkinative 1.1.0's registries: 57 to 58 PKI codes and 97 to 111 diagnostics, so explain --list prints 225 codes instead of 210 and schema errors maps 58 PKI codes; every code of v1.0.0 is still listed and still maps to the same E_* class."
+    },
+    {
+      "pattern": "tests/utils/pkierr.test.ts",
+      "kind": "behaviour",
+      "tests": ["PKI_TO_CLI maps exactly the 57 codes of the pinned registry"],
+      "reason": "pkinative 1.1.0 adds one PKI_* code (57 to 58) and PKI_TO_CLI maps it; the v1.0.0 assertion pins the count. The 57 codes of v1.0.0 keep their classes, which the rest of the file still checks."
+    },
+    {
+      "pattern": "tests/utils/projection.test.ts",
+      "kind": "behaviour",
+      "tests": ["projection omits unknown paths silently"],
+      "reason": "1.1.0 omits an array path that no element has (#10): --fields x over [[1]] now yields {} rather than [[undefined]] (which JSON printed as [[null]]). The other assertions of the test still hold and the rest of the file runs."
+    },
+    {
+      "pattern": "tests/regression/engine-surface.test.ts",
+      "kind": "behaviour",
+      "tests": ["engine surface (pkinative 1.0.0 CHANGELOG) pins the engine the CLI depends on"],
+      "reason": "The one runtime dependency is pinned at ^1.1.0 instead of ^1.0.0, on purpose: 1.1.0 follows pkinative 1.1.0 (acert, tsp and ocsp inspect-request, post-quantum keys). The changelog mapping of the rest of the file still runs."
+    },
+    {
+      "pattern": "tests/regression/samples.test.ts",
+      "kind": "tree",
+      "tests": ["samples pins exactly the planned samples, with unique ids and declared outputs"],
+      "reason": "Holds the archived v1.0.0 list of 57 sample ids to the current plan of scripts/lib/sample-plan.ts, which 1.1.0 extends to 61 (acert-inspect, acert-verify-signature, ocsp-inspect-request, tsp-inspect-request): an addition the v1.0.0 file cannot name."
+    },
+    {
+      "pattern": "tests/regression/report-schemas.test.ts",
+      "kind": "tree",
+      "tests": ["report schemas validate the --json report, the --summary shape and the envelope of every sample"],
+      "reason": "Ends by requiring a run for every report invocation of the current registry; the 1.1.0 invocations (acert inspect and verify-signature, ocsp and tsp inspect-request) have no v1.0.0 sample to run, an addition the v1.0.0 file cannot name. The current suite validates every sample, the new ones included."
+    }
+  ]
+}

@@ -27,16 +27,21 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # One job, four runs. `name:` decides the status-check name: `ci (22)`,
-  # `ci (24)`, `windows` and `macos` are the contexts .github/rulesets/main.json
-  # requires, and renaming one leaves every pull request waiting for a context
-  # that never reports again.
+  # One job, five runs. `name:` decides the status-check name: `ci (22)`,
+  # `ci (24)`, `ci (26)`, `windows` and `macos` are the contexts
+  # .github/rulesets/main.json requires, and renaming one leaves every pull
+  # request waiting for a context that never reports again.
+  #
+  # One Linux run per supported Node.js line, as in pkinative (its ADR 0017:
+  # every line in Active or Maintenance LTS). Node.js 26 entered LTS on
+  # 2026-10-28 and moved here from the advisory node-current workflow, which
+  # is gone until a line is Current again (Node.js 27, 2027-04-22).
   #
   # Windows and macOS are blocking from day one: CRLF line endings in PEM
   # files, path separators, the npm.cmd shim, Windows symbolic-link semantics
   # for the exclusive writes, and the OpenSSL build each platform carries are
   # facts a Linux runner never exercises. Both run the Node version of .nvmrc;
-  # the second Node line is covered on Linux.
+  # the other Node lines are covered on Linux.
   ci:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
@@ -50,11 +55,12 @@ jobs:
           # so the PowerShell completion suite must run, not skip (REQUIRE_PWSH).
           - { name: 'ci (22)', os: ubuntu-latest, node-version: 22, slug: linux-node22, audit: true, pwsh: '1' }
           - { name: 'ci (24)', os: ubuntu-latest, node-version: 24, slug: linux-node24, audit: false, pwsh: '1' }
+          - { name: 'ci (26)', os: ubuntu-latest, node-version: 26, slug: linux-node26, audit: false, pwsh: '1' }
           - { name: windows, os: windows-latest, node-version: 22, slug: windows, audit: false, pwsh: '1' }
           - { name: macos, os: macos-latest, node-version: 22, slug: macos, audit: false, pwsh: '1' }
 
     steps:
-      # One step serves all four legs, so the policy is the one the Windows
+      # One step serves all five legs, so the policy is the one the Windows
       # and macOS legs allow (audit: the vendor matrix at the pinned SHA).
       - name: Harden the runner
         uses: step-security/harden-runner@dc2769abcc0fcfbadfc1df54081c1608579ef6b2 # v2.22.2
@@ -111,9 +117,61 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+  # The 1.x promise, run rather than stated: the test suite of the previous
+  # release, exactly as it was tagged, against today's src/ and today's build
+  # (scripts/run-compat.ts, ported from pkinative). The registry, the schemas
+  # and the sample baselines hold what the surface is; this holds what the
+  # release did. Blocking: a test of the previous release that fails here is
+  # a breaking change until tests/compat/allow-<version>.json names it with
+  # its reason.
+  #
+  # Not a gate step, so that the publish path never depends on a tag having
+  # been fetched: a commit reaches main only through this required check.
+  compat-previous:
+    name: compat-previous
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Harden the runner
+        uses: step-security/harden-runner@dc2769abcc0fcfbadfc1df54081c1608579ef6b2 # v2.22.2
+        with:
+          egress-policy: audit # 2026-11-29: first runs of the job; block once its endpoints are baselined
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      # The previous tag only, and anonymously — the repository is public —
+      # so the checkout above keeps its credentials off the runner.
+      - name: Fetch the previous release tag
+        run: |
+          set -euo pipefail
+          TAG=$(npx tsx scripts/run-compat.ts --print-tag)
+          git fetch --no-tags --depth=1 origin "+refs/tags/${TAG}:refs/tags/${TAG}"
+
+      # The archived built-binary suite runs dist/cli.cjs: without a build it
+      # would skip, and a skip is not a pass.
+      - name: Build the CLI under test
+        run: npm run build
+
+      - name: Run the previous release's test suite against the current sources
+        run: npm run compat:previous
+
   # The package declares Node.js; this runs the BUILT binary under Deno and
-  # Bun as well: information for a user who tries one (README, "Node.js only").
-  # Advisory: `runtimes` is not a required check.
+  # Bun as well, for a user who tries one (README, "Node.js only"). Required,
+  # as in pkinative: the runtime versions are exact, so a red run names its
+  # runtime, and a CLI that stopped starting on either is found on the pull
+  # request that broke it.
   runtimes:
     name: runtimes
     runs-on: ubuntu-latest
@@ -169,9 +227,10 @@ jobs:
   # the GitHub Actions weaknesses (template injection, excessive permissions,
   # unpinned or impostor actions, cache poisoning); actionlint checks syntax,
   # expressions and every `run:` script through shellcheck; `reuse lint`
-  # checks that every file carries its licence (REUSE.toml). Pinned: zizmor
-  # by the action and its version, actionlint by the SHA-256 of its release
-  # archive, reuse by its version.
+  # checks that every file carries its licence (REUSE.toml). All three pinned:
+  # zizmor by the action and its version, actionlint by the SHA-256 of its
+  # release archive, reuse and its dependencies by the SHA-256 of every file
+  # (scripts/data/reuse-requirements.txt, the pins of pkinative's).
   workflow-lint:
     name: workflow lint
     runs-on: ubuntu-latest
@@ -210,7 +269,14 @@ jobs:
           shellcheck --version | head -2
           "${RUNNER_TEMP}/actionlint" -color
 
+      # reuse is a Python package and so not a dev dependency: installed into
+      # its own environment from a requirements file that pins it and every
+      # dependency by the SHA-256 of every file PyPI publishes; --no-deps
+      # resolves nothing and --only-binary builds nothing.
       - name: REUSE compliance
-        env:
-          REUSE_VERSION: 6.2.0
-        run: pipx run --spec "reuse==${REUSE_VERSION}" reuse lint
+        run: |
+          set -euo pipefail
+          python3 -m venv "${RUNNER_TEMP}/reuse"
+          "${RUNNER_TEMP}/reuse/bin/python" -m pip install --require-hashes --no-deps --only-binary :all: -r scripts/data/reuse-requirements.txt
+          "${RUNNER_TEMP}/reuse/bin/reuse" --version
+          "${RUNNER_TEMP}/reuse/bin/reuse" lint

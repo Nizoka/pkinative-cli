@@ -1,7 +1,7 @@
 {
   "name": "pkinative-cli",
   "version": "1.1.0",
-  "description": "Official CLI for pkinative — inspect and verify X.509 certificates, CSRs, CRLs, OCSP responses, CMS SignedData and RFC 3161 timestamps; build certificate paths and one-call chain verdicts (RFC 5280, name and purpose checks, revocation); create certificates, CSRs, CMS signatures, OCSP and timestamp requests; open PKCS#8 and PKCS#12 (PBES2, PBMAC1); decode and encode ASN.1, PEM and OIDs — offline, with pkinative's frozen error codes behind a stable --json contract for AI agents. Zero extra runtime dependencies.",
+  "description": "Official CLI for pkinative — inspect and verify X.509 certificates, RFC 5755 attribute certificates, CSRs, CRLs, OCSP responses, CMS SignedData and RFC 3161 timestamps; build certificate paths and one-call chain verdicts (RFC 5280, name and purpose checks, revocation); create certificates, CSRs, CMS signatures, OCSP and timestamp requests, and read those requests back; post-quantum keys (ML-DSA verified where the host supports it, SLH-DSA, ML-KEM); open PKCS#8 and PKCS#12 (PBES2, PBMAC1); decode and encode ASN.1, PEM and OIDs — offline, with pkinative's frozen error codes behind a stable --json contract for AI agents. Zero extra runtime dependencies.",
   "type": "module",
   "bin": {
     "pkinative": "./dist/cli.cjs"
@@ -48,6 +48,7 @@
     "check:npm-drift": "npx tsx scripts/check-npm-drift.ts",
     "release:prepare": "npx tsx scripts/release-prepare.ts",
     "mutate": "npx tsx scripts/mutate.ts",
+    "compat:previous": "npx tsx scripts/run-compat.ts",
     "verify:issue": "node scripts/verify-issue.mjs"
   },
   "keywords": [
@@ -82,7 +83,29 @@
     "ai-agent",
     "human-in-the-loop",
     "sbom",
-    "supply-chain"
+    "supply-chain",
+    "x.509",
+    "attribute-certificate",
+    "rfc5755",
+    "rfc6960",
+    "rfc5652",
+    "rfc7292",
+    "rfc9579",
+    "ocsp-request",
+    "timestamp-request",
+    "post-quantum",
+    "pqc",
+    "ml-dsa",
+    "fips204",
+    "slh-dsa",
+    "ml-kem",
+    "webcrypto",
+    "openssl-alternative",
+    "devsecops",
+    "ai-agents",
+    "agent-first",
+    "llm-tools",
+    "automation"
   ],
   "author": "Nizoka <hello@pkinative.dev> (https://pkinative.dev)",
   "license": "MIT",

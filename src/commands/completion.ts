@@ -32,7 +32,9 @@ const PATH_FLAGS = [...new Set(ALL_FLAGS.filter((f) => f.value === 'file').flatM
 /** Every spelling of a flag that consumes the next word. */
 const VALUE_FLAGS = [...new Set(ALL_FLAGS.filter((f) => f.value !== undefined).flatMap(spellings))];
 /** The commands whose operand is one of a closed set. */
-const OPERAND_CHOICES: Readonly<Record<string, readonly string[]>> = { completion: ['bash', 'zsh', 'fish', 'powershell'] };
+/** The shells a completion script is written for. */
+export const SHELLS: readonly string[] = ['bash', 'zsh', 'fish', 'powershell'];
+const OPERAND_CHOICES: Readonly<Record<string, readonly string[]>> = { completion: SHELLS };
 
 /**
  * Inside an enumerated value spec (one with `|`), the words that stand for

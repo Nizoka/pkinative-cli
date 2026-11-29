@@ -4,6 +4,8 @@ import pkg from '../../package.json' with { type: 'json' };
 /** The CLI's own version, inlined at build time from package.json. */
 export const CLI_VERSION: string = pkg.version;
 export const CLI_NAME: string = pkg.name;
+/** The engine minor the CLI is built for and whose registries it vendors: the floor of its ^pin. */
+export const ENGINE_MINIMUM: string = pkg.dependencies.pkinative.replace(/^\^/, '');
 
 let cachedEngine: string | undefined;
 

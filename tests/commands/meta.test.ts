@@ -214,3 +214,14 @@ describe('completion', () => {
         expect((await cli(['completion', 'tcsh'])).stderr).toMatch(/Unsupported shell/);
     });
 });
+
+describe('schema errors names the engine it vendors', () => {
+    it('reports the floor of the pinned engine range, not a stale literal', async () => {
+        const { ENGINE_MINIMUM } = await import('../../src/utils/version.js');
+        const pin = (JSON.parse((await import('node:fs')).readFileSync('package.json', 'utf8')) as { dependencies: Record<string, string> }).dependencies['pkinative'];
+        expect(`^${ENGINE_MINIMUM}`).toBe(pin);
+        const doc = JSON.parse((await cli(['schema', 'errors'])).stdout) as { pkinative: string; pkiToCli: unknown[] };
+        expect(doc.pkinative).toBe(ENGINE_MINIMUM);
+        expect(doc.pkiToCli).toHaveLength(58);
+    });
+});

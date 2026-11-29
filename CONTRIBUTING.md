@@ -97,17 +97,24 @@ The version bump is mechanical; the judgement goes into the release note.
 5. `npx tsx scripts/gate.ts --publish --require-all`.
 6. Fill `release-notes/draft/PR-vX.Y.Z.md`: paste the figures the gate printed; anything not run is `not run`, never a guess. These bodies are committed: they are the auditable record of what each release claimed.
 7. Squash-merge with the title `release: vX.Y.Z — <headline>`.
-8. The maintainer publishes the GitHub Release (title `vX.Y.Z — <headline>`, body = the release note, new tag `vX.Y.Z` on the merge commit). Publishing it starts `publish.yml`: `guard` checks the tag against `package.json`; `build` runs the publish gate and packs once; `publish` waits for the `npm-publish` reviewer, re-checks the digests and publishes with provenance; `attest` compares the registry's bytes, attests the tarball and the SBOMs and attaches them to the Release.
+8. The maintainer publishes the GitHub Release (title `vX.Y.Z — <headline>`, body = the release note, new tag `vX.Y.Z` on the merge commit). Publishing it starts `publish.yml`: `guard` checks the tag against `package.json`; `build` runs the publish gate and packs once; `publish` waits for the `npm-publish` reviewer, re-checks the digests and publishes with provenance; `attest` compares the registry's bytes, attests the tarball and the SBOMs, attaches them with the Sigstore bundle and a `SHA256SUMS` to the Release, fails if the Release cannot be read, and reads the six files back.
 9. Once, after the first green `publish` run: in the npm package settings, require two-factor authentication **and disallow tokens**, so Trusted Publishing from `publish.yml` is the only path; then deprecate the `0.0.1` name reservation (`npm deprecate pkinative-cli@0.0.1 "name reservation; install 1.0.0 or later"`). An `ENEEDAUTH` or a 404 on upload means the Trusted Publishing entry does not name exactly this repository, `publish.yml` and `npm-publish`: fix it on npmjs.com and re-run; never add an `NPM_TOKEN` secret.
+
+### Checks outside the gate
+
+- `compat-previous` (required) runs the previous release's test suite, as tagged, against the current sources: `git fetch --no-tags origin +refs/tags/v1.0.0:refs/tags/v1.0.0 && npm run build && npm run compat:previous`. A test that fails on purpose goes into `tests/compat/allow-<previous>.json` with its reason, its kind (`tree` or `behaviour`) and, for a single test, its full name under `tests`.
+- `conformance` runs on Linux, Windows and macOS (required).
+- `fuzz.yml` fuzzes `fuzz/*.ts` coverage-guided with ClusterFuzzLite (advisory; `tests/tools/fuzz-targets.test.ts` runs the same targets on every gate run); `mutation.yml` mutates the `src/` files a pull request changes (advisory); `bench.yml` times the cold start of `dist/cli.cjs` (advisory).
 
 ### Bumping the engine
 
-A pkinative minor can add exports, codes or diagnostics. Bumping `^1.x`:
+A pkinative minor can add exports, codes or diagnostics. Bumping `^1.x` (the `/engine-bump` Claude Code skill runs the same steps; the engine's release note, **Downstream integration notes**, is the worklist):
 
-1. Copy the registries of the new tag into `docs/data/pkinative/` (`git show vX.Y.Z:<path>`), including the new CHANGELOG entry as `changelog-X.Y.Z.md`.
+1. Copy the registries of the new tag into `docs/data/pkinative/` byte for byte (`git show vX.Y.Z:<path>` from bash: a PowerShell redirection writes CRLF), including the new CHANGELOG entry as `changelog-X.Y.Z.md`.
 2. `npx vitest run tests/docs/surface.test.ts` names every export the CLI does not reach yet; reach each one (a command or a flag), then `npm run surface:build`.
-3. Map every bullet of the new CHANGELOG entry in `scripts/build-engine-surface.ts` to a test or a typed waiver.
-4. `PKI_TO_CLI` must cover any new code (`tsc` fails otherwise).
+3. Add the entry to `ENTRIES` in `scripts/build-engine-surface.ts`, with every bullet mapped to a test or a typed waiver (pkinative ADR 0024, "follow-through").
+4. `PKI_TO_CLI` must cover any new code, and a widened union (a key kind) must be handled where the CLI switches on it (`tsc` fails otherwise).
+5. New fixtures are added, never regenerated (`scripts/fixtures/make-test-pki-1.1.sh` shows the guarded-block pattern); then `npx tsx scripts/build-cli-surface.ts` refreshes `docs/assets/surface.json`.
 
 ### Branch protection
 

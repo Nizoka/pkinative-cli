@@ -51,3 +51,16 @@ describe('toWire (ADR 0018)', () => {
         expect(toWire({ x: shared, y: shared })).toEqual({ x: { v: 1 }, y: { v: 1 } });
     });
 });
+
+describe('toWire and --fields keep an own __proto__ key as a member (found by fuzz/wire.ts)', () => {
+    it('neither replaces the prototype nor drops the key', async () => {
+        const { selectFields } = await import('../../src/utils/projection.js');
+        const hostile = JSON.parse('{"__proto__":{"polluted":true},"a":1}') as object;
+        const wire = toWire(hostile) as Record<string, unknown>;
+        expect(Object.getPrototypeOf(wire)).toBe(Object.prototype);
+        expect(JSON.stringify(wire)).toBe('{"__proto__":{"polluted":true},"a":1}');
+        const merged = selectFields(wire, ['a', '__proto__.polluted']) as Record<string, unknown>;
+        expect(Object.getPrototypeOf(merged)).toBe(Object.prototype);
+        expect(({} as Record<string, unknown>)['polluted']).toBeUndefined();
+    });
+});

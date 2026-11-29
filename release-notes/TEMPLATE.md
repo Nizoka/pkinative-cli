@@ -47,6 +47,12 @@ _Released YYYY-MM-DD · engine: pkinative ^A.B.C_
 
 <!-- The pkinative range, and the exports, codes or diagnostics this release reaches for the first time. "unchanged" when the engine did not move. -->
 
+## Downstream integration notes
+
+<!-- What a reader of this CLI must know to follow the release: pkinative.dev (the engine's satellites:sync reads these bullets as the ledger of docs/assets/surface.json), scripts and agents. One bullet each; re-run npx tsx scripts/build-cli-surface.ts after editing. -->
+
+- ...
+
 ## Install
 
 \`\`\`bash

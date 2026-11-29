@@ -15,6 +15,8 @@
 // Exit: 0 done (or dry run reported); 1 a file or field is missing; 2 usage.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { writeSurface } from './build-cli-surface.ts';
+import { SURFACE_PATH } from './lib/cli-surface.ts';
 import { dirname, join, resolve } from 'node:path';
 
 const ROOT = resolve(import.meta.dirname, '..');
@@ -113,10 +115,15 @@ function main(argv: readonly string[]): number {
     for (const line of plan.lines) (line.level === 'FAIL' ? process.stderr : process.stdout).write(`${line.level.padEnd(6)}${line.text}\n`);
     if (plan.failures > 0) return 1;
     if (!args.dryRun) {
+        const from = /"version": "(\d+\.\d+\.\d+)"/.exec(read('package.json') ?? '')?.[1];
         for (const [file, text] of plan.texts) {
             mkdirSync(dirname(join(ROOT, file)), { recursive: true });
             writeFileSync(join(ROOT, file), text);
         }
+        // The release's command surface, for the engine's satellites:sync (issue #16); the release note's
+        // Downstream integration notes become its ledger, so re-run build-cli-surface.ts once they are written.
+        writeSurface({ date: args.date, ...(from !== undefined ? { previous: from } : {}) });
+        process.stdout.write(`new   ${SURFACE_PATH} (re-run npx tsx scripts/build-cli-surface.ts after the release note)\n`);
     }
     process.stdout.write(`${args.dryRun ? 'dry run: ' : ''}${plan.texts.size} file(s) ${args.dryRun ? 'would change' : 'changed'} for v${args.version} (${args.date}). Next: write the release note and CHANGELOG entry, then npx tsx scripts/gate.ts --publish --require-all.\n`);
     return 0;

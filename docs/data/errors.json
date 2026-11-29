@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pkinative": "1.0.0",
+  "pkinative": "1.1.0",
   "cliCodes": [
     {
       "code": "E_USAGE",
@@ -20,7 +20,7 @@
     },
     {
       "code": "E_SECURITY",
-      "meaning": "A security policy refused the input: SHA-1 without --allow-sha1, PBES1, a legacy PKCS#12 MAC."
+      "meaning": "A security policy refused the input: SHA-1 without --allow-sha1, PBES1, a legacy PKCS#12 cipher, an RFC 7292 Appendix B MAC under p12 verify-mac."
     },
     {
       "code": "E_LIMIT",

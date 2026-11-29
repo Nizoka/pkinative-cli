@@ -46,6 +46,11 @@ export function toWire(value: unknown): Wire {
     return convert(value, new WeakSet());
 }
 
+/** `out[key] = value` that keeps a `__proto__` key a member instead of replacing the prototype (found by fuzz/wire.ts). */
+export function setOwn<T>(out: Record<string, T>, key: string, value: T): void {
+    Object.defineProperty(out, key, { value, enumerable: true, writable: true, configurable: true });
+}
+
 function convert(value: unknown, seen: WeakSet<object>): Wire {
     switch (typeof value) {
         case 'string':
@@ -69,7 +74,7 @@ function convert(value: unknown, seen: WeakSet<object>): Wire {
         if (Array.isArray(value)) return value.map((v: unknown) => (v === undefined ? null : convert(v, seen)));
         if (value instanceof Map) {
             const out: Record<string, Wire> = {};
-            for (const [k, v] of value as Map<unknown, unknown>) out[String(k)] = convert(v, seen);
+            for (const [k, v] of value as Map<unknown, unknown>) setOwn(out, String(k), convert(v, seen));
             return out;
         }
         if (value instanceof Set) return [...(value as Set<unknown>)].map((v) => convert(v, seen));
@@ -83,7 +88,7 @@ function convert(value: unknown, seen: WeakSet<object>): Wire {
         const out: Record<string, Wire> = {};
         for (const [k, v] of Object.entries(value)) {
             if (v === undefined || typeof v === 'function' || typeof v === 'symbol') continue;
-            out[k] = convert(v, seen);
+            setOwn(out, k, convert(v, seen));
         }
         return out;
     } finally {

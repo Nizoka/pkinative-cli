@@ -14,14 +14,20 @@ pkinative-cli follows its engine. A pkinative minor that adds exports, codes or 
 
 ## 1.0.x — maintenance
 
-- [ ] Make the Node.js 26 run blocking once Node.js 26 is LTS (2026-10-28)
-- [ ] Attach a `SHA256SUMS` file to each GitHub Release (`publish.yml`, after its first run)
+- [x] Make the Node.js 26 run blocking once Node.js 26 is LTS (`ci (26)`, required since 1.1.0)
+- [x] Attach a `SHA256SUMS` file to each GitHub Release (1.1.0)
+
+## 1.1.0 — pkinative 1.1.0, whole
+
+- [x] Every export of pkinative 1.1.0 reached (329): `acert inspect`, `acert verify-signature`, `tsp inspect-request`, `ocsp inspect-request`; every CHANGELOG bullet mapped to a test or a waiver
+- [x] Post-quantum key kinds reported; ML-DSA verified where the host verifies it; an ML-DSA key refused for signing by name
+- [x] `docs/assets/surface.json`, the release's command surface for pkinative.dev, with flag defaults
+- [x] CI as the engine's: Node.js 26 blocking, conformance on Windows and macOS, `compat-previous`, coverage-guided fuzzing of the CLI's own parsers ([ADR 0008](docs/adr/0008-coverage-guided-fuzzing.md), superseding [ADR 0006](docs/adr/0006-seeded-fuzzing-not-coverage-guided.md)), advisory mutation and bench workflows
 
 ## Later, each behind its own ADR
 
 - Anything pkinative adds in its own minors.
-- Coverage-guided fuzzing of the CLI's own parsers, should they grow ([ADR 0006](docs/adr/0006-seeded-fuzzing-not-coverage-guided.md)).
-- SLSA Build Level 3: the build and its provenance moved to a trusted reusable builder the project's own workflow cannot influence ([ADR 0005](docs/adr/0005-release-integrity.md) stops at Level 2).
+- SLSA Build Level 3: the build and its provenance moved to a trusted reusable builder the project's own workflow cannot influence ([ADR 0005](docs/adr/0005-release-integrity.md) stops at Level 2). The engine moves first (its ADR 0019 defers the same step); the CLI copies its shape in the minor after.
 
 ## Never
 

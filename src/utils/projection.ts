@@ -2,6 +2,8 @@
 // named dot-paths (a segment landing on an array maps over its items) and
 // `--summary` swaps in the command's canonical minimal shape. Pure data.
 
+import { setOwn } from './wire.js';
+
 /** Split `a, b.c,,d` into trimmed, non-empty dot-paths. */
 export function parseFieldList(csv: string): string[] {
     return csv.split(',').map((s) => s.trim()).filter((s) => s.length > 0);
@@ -33,7 +35,7 @@ function deepMerge(a: unknown, b: unknown): unknown {
     }
     if (isPlainObject(a) && isPlainObject(b)) {
         const out: Record<string, unknown> = { ...a };
-        for (const [k, v] of Object.entries(b)) out[k] = Object.hasOwn(out, k) ? deepMerge(out[k], v) : v;
+        for (const [k, v] of Object.entries(b)) setOwn(out, k, Object.hasOwn(out, k) ? deepMerge(out[k], v) : v);
         return out;
     }
     return b;

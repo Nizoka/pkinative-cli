@@ -18,7 +18,7 @@ export const CLI_CODE_MEANING: Readonly<Record<ErrorCodeValue, string>> = {
     [ErrorCode.INPUT]: 'A value you supplied is not acceptable: a spec document, a label, a range, a key that does not match.',
     [ErrorCode.PARSE]: 'The bytes are not the DER, PEM or JSON structure they claim to be.',
     [ErrorCode.IO]: 'A filesystem or stream failure, including a refused overwrite.',
-    [ErrorCode.SECURITY]: 'A security policy refused the input: SHA-1 without --allow-sha1, PBES1, a legacy PKCS#12 MAC.',
+    [ErrorCode.SECURITY]: 'A security policy refused the input: SHA-1 without --allow-sha1, PBES1, a legacy PKCS#12 cipher, an RFC 7292 Appendix B MAC under p12 verify-mac.',
     [ErrorCode.LIMIT]: 'A named bound was exceeded: one of the 22 pkinative limits, or --max-content-size.',
     [ErrorCode.UNSUPPORTED]: 'The runtime or pkinative does not support the algorithm, key or structure.',
     [ErrorCode.CRYPTO]: 'Web Crypto could not run the operation the input requires.',

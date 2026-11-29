@@ -4,7 +4,7 @@ The deep reference. The README is the tour; [AGENT_CONTRACT.md](AGENT_CONTRACT.m
 
 ## 1. What the CLI is
 
-pkinative-cli is a thin, strict front end over [pkinative](https://github.com/Nizoka/pkinative) 1.0.0. Every PKI decision — parsing, path validation, revocation, signature verification, CMS, time-stamps, key import — is the engine's.
+pkinative-cli is a thin, strict front end over [pkinative](https://github.com/Nizoka/pkinative) 1.1.0. Every PKI decision — parsing, path validation, revocation, signature verification, CMS, time-stamps, key import — is the engine's.
 The CLI adds what a library deliberately does not do: read files and stdin, sniff PEM, bound reads, turn options into flags, write artefacts safely, render reports, and map every failure to a stable class.
 
 It is offline by construction: no module of `src/` imports a network API, and revocation evidence and time-stamps are files the caller supplies.
@@ -57,11 +57,12 @@ run() ─► success envelope | failure envelope ─► exit code      bin.ts: E
 | `cert inspect / create / encode / decode-extension` | RFC 5280 reader and writer | `E_PARSE`, `E_INPUT` (key/issuer mismatch) |
 | `cert verify-signature / check-name / match-name / check-purpose` | Signatures, RFC 6125, RFC 5280 §4.2.1.12 | `E_VERIFY_FAILED`, `E_CHECK_FAILED` |
 | `csr inspect / create / verify` | RFC 2986 | `E_VERIFY_FAILED`, `E_INPUT` |
+| `acert inspect / verify-signature` | RFC 5755 §4 reader (holder, issuer, attributes, AC extensions; `PKI_DIAG_AC_*`), signature against the AC issuer; no §5 validation | `E_PARSE` (`PKI_X509_ATTRIBUTE_MALFORMED`), `E_VERIFY_FAILED` |
 | `chain verify / build / validate` | RFC 5280 §6 with revocation | `E_VERIFY_FAILED` |
 | `crl inspect / find / verify-signature / check` | RFC 5280 §5, delta CRLs | `E_VERIFY_FAILED`, `E_CHECK_FAILED`, `E_INPUT` (not a delta) |
-| `ocsp request / cert-id / inspect / verify-signature / check` | RFC 6960 | `E_VERIFY_FAILED`, `E_CHECK_FAILED` |
+| `ocsp request / cert-id / inspect / inspect-request / verify-signature / check` | RFC 6960 (requests read back with the RFC 9654 nonce; a request signature is shown, never verified) | `E_VERIFY_FAILED`, `E_CHECK_FAILED` |
 | `cms sign / verify / inspect / verify-signer / add-attribute / add-timestamp` | RFC 5652, 5035, 6211, 3161 | `E_VERIFY_FAILED`, `E_INPUT` |
-| `tsp request / inspect / verify` | RFC 3161 | `E_VERIFY_FAILED`, `E_USAGE` (nothing stamped named) |
+| `tsp request / inspect / inspect-request / verify` | RFC 3161 (§2.4.1 requests read back) | `E_VERIFY_FAILED`, `E_USAGE` (nothing stamped named) |
 | `key inspect / check` | RFC 5958, RFC 8018 PBES2 | `E_PASSWORD`, `E_USAGE` (type, scheme) |
 | `p12 inspect / verify-mac / bags / open` | RFC 7292 with PBES2, RFC 9579 PBMAC1 | `E_SECURITY` (legacy), `E_PASSWORD`, `E_VERIFY_FAILED` |
 | `doctor`, `limits`, `explain`, `schema`, `completion` | Meta | `E_CHECK_FAILED` (doctor), `E_NOT_FOUND` (explain) |
@@ -70,8 +71,12 @@ run() ─► success envelope | failure envelope ─► exit code      bin.ts: E
 
 `cert create`, `csr create`, `cert encode signature-algorithm` and `cms sign` take `--key <pkcs8>` (plain or encrypted) or `--p12 <file>`.
 A `cert create` spec that omits them gets a random 127-bit `serialNumber` (host CSPRNG), `notBefore` now and `validityDays` 365 (`pkinative schema cert-spec` carries the defaults).
-The algorithm follows the key: ECDSA on the key's curve with the curve's hash (or `--hash`), Ed25519 and Ed448 without a hash, RSA only with `--rsa-scheme pkcs1|pss`.
+The algorithm follows the key: ECDSA on the key's curve with the curve's hash (or `--hash`), Ed25519 and Ed448 without a hash, RSA only with `--rsa-scheme pkcs1|pss`. An ML-DSA key is named by `key inspect` and refused for signing (`E_UNSUPPORTED`): pkinative 1.1.0 verifies ML-DSA, it never signs with it.
 An encrypted key reveals its type only once decrypted, and pkinative decrypts into a key for one algorithm, so the type comes from the issuer certificate, `--cert`, `--public-key`, or `--key-type`.
+
+### Post-quantum keys
+
+Since pkinative 1.1.0, `cert inspect`, `csr inspect` and every report carrying a SubjectPublicKeyInfo name ML-DSA-44/65/87, the twelve SLH-DSA parameter sets and ML-KEM-512/768/1024 by kind (the report schemas list the kinds). An ML-DSA signature — on a certificate, a CRL, an OCSP response, a request, a CMS signer or a time-stamp — is verified where the host's Web Crypto verifies it; elsewhere the answer is `E_UNSUPPORTED` with `PKI_CRYPTO_KEY_UNSUPPORTED`, or the verdict reason `PKI_REASON_SIGNATURE_NOT_CHECKED`, never a false negative. An algorithm the engine does not classify is kept as `kind: "unknown"` with the info diagnostic `PKI_DIAG_SPKI_ALGORITHM_UNRECOGNISED`.
 
 ### Revocation
 
@@ -87,7 +92,7 @@ An encrypted key reveals its type only once decrypted, and pkinative decrypts in
 | `E_INPUT` | 1 | 5 | A value you supplied is not acceptable: a spec document, a label, a range, a key that does not match. |
 | `E_PARSE` | 1 | 36 | The bytes are not the DER, PEM or JSON structure they claim to be. |
 | `E_IO` | 1 | 0 | A filesystem or stream failure, including a refused overwrite. |
-| `E_SECURITY` | 1 | 3 | A security policy refused the input: SHA-1 without --allow-sha1, PBES1, a legacy PKCS#12 MAC. |
+| `E_SECURITY` | 1 | 3 | A security policy refused the input: SHA-1 without --allow-sha1, PBES1, a legacy PKCS#12 cipher, an RFC 7292 Appendix B MAC under p12 verify-mac. |
 | `E_LIMIT` | 1 | 1 | A named bound was exceeded: one of the 22 pkinative limits, or --max-content-size. |
 | `E_UNSUPPORTED` | 1 | 6 | The runtime or pkinative does not support the algorithm, key or structure. |
 | `E_CRYPTO` | 1 | 1 | Web Crypto could not run the operation the input requires. |
@@ -246,9 +251,11 @@ See [SECURITY.md](../SECURITY.md) and [THREAT_MODEL.md](THREAT_MODEL.md). In sho
 |---|---|
 | 100 % coverage (statements, branches, functions, lines) | `vitest.config.ts`, the gate |
 | Every engine export reached and used | `tests/docs/surface.test.ts` |
-| Every 1.0.0 engine change tested or waived | `tests/regression/engine-surface.json` |
+| Every engine change (1.0.0, 1.1.0) tested or waived | `tests/regression/engine-surface.json` |
+| The command surface of the release, for pkinative.dev | `docs/assets/surface.json` (`surface-sync`) |
 | CLI output equals the library's result | `tests/parity/library.test.ts` |
-| No input produces an unmapped failure | `tests/fuzz/fuzz.test.ts` (seeded) |
+| No input produces an unmapped failure | `tests/fuzz/fuzz.test.ts` (seeded); `tests/tools/fuzz-targets.test.ts` with `fuzz/` (coverage-guided in CI, ADR 0008) |
+| The previous release's suite still passes | `scripts/run-compat.ts`, `tests/compat/allow-1.0.0.json` (`compat-previous`) |
 | The built bundle behaves | `tests/integration/built-binary.test.ts` |
 | OpenSSL accepts what the CLI writes | `tests/interop/openssl.test.ts` |
 | Every subcommand's output pinned | `scripts/verify-samples.ts`, `tests/regression/baselines/samples.sha256.json` |

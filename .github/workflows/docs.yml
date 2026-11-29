@@ -8,7 +8,8 @@
 # The PR job is hermetic (no network beyond the install). A weekly scheduled
 # job compares package.json with the npm registry (scripts/check-npm-drift.ts,
 # anonymous `npm view`, no secret), so a release tagged but never published,
-# or a version published that main does not describe, surfaces on its own.
+# a version published that main does not describe, or a GitHub release that
+# does not carry its six files, surfaces on its own.
 
 name: Docs
 
@@ -106,6 +107,8 @@ jobs:
             github.com:443
             api.github.com:443
             registry.npmjs.org:443
+            release-assets.githubusercontent.com:443
+            objects.githubusercontent.com:443
 
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -121,5 +124,8 @@ jobs:
       - name: Install dependencies
         run: npm ci --ignore-scripts
 
-      - name: Check the npm registry against package.json
+      # npm view, the public GitHub API for the release of package.json's
+      # version, and a HEAD of its tarball download URL, which redirects to the
+      # two githubusercontent hosts above.
+      - name: Check the npm registry and the GitHub release against package.json
         run: npm run check:npm-drift

@@ -7,9 +7,8 @@ Claude Code loads [CLAUDE.md](CLAUDE.md), which imports this file. Agents that *
 ## Mission and constraints
 
 pkinative-cli is the official terminal front end of the [pkinative](https://github.com/Nizoka/pkinative) PKI engine: 19 commands
-that reach every one of its 329 exports — ASN.1, OIDs, PEM, fingerprints, X.509 certificates and requests, RFC 5755 attribute
-certificates, path validation, CRL and OCSP, CMS SignedData, RFC 3161 time-stamps, PKCS#8 and PKCS#12, post-quantum keys
-(ML-DSA verified where the host verifies it, SLH-DSA, ML-KEM) — with an agent-first process contract.
+that reach every one of its 329 exports — ASN.1, OIDs, PEM, fingerprints, X.509 certificates and requests, attribute certificates,
+path validation, CRL and OCSP, CMS, RFC 3161 time-stamps, PKCS#8 and PKCS#12, post-quantum keys — with an agent-first process contract.
 
 - **One runtime dependency, one import point** ([ADR 0001](docs/adr/0001-one-runtime-dependency-one-bridge.md)). `pkinative` is the ONLY runtime dependency and all PKI logic lives there; every symbol enters through `src/core-bridge/index.ts` (ESLint `no-restricted-imports` and `tests/docs/surface.test.ts` refuse any other). Proposing another runtime package is a hard block.
 - **The whole surface, proven.** `docs/data/core-exports.json` maps each of the 329 exports to the subcommands that reach it; a new engine export fails the suite until a command reaches it.
@@ -31,6 +30,7 @@ certificates, path validation, CRL and OCSP, CMS SignedData, RFC 3161 time-stamp
 | CI — the default | `npm run gate` | typecheck:all, lint, build, dist-check, smoke, bundle-size, bundle-check, node-floor, test:coverage (built-binary suites required), interop, verify:docs, verify:samples, check:package |
 | Publish — release branches | `npx tsx scripts/gate.ts --publish --require-all` | the CI steps, lint:certs (zlint and pkilint over the certificates `cert create` writes) and smoke:install (the packed tarball installed and run); `--require-all` fails a skip — OpenSSL or a linter missing, or Node.js below the floor |
 
+Outside the gate: CONTRIBUTING.md §Checks outside the gate (`compat-previous`, conformance on three systems, fuzz).
 One suite: `npx vitest run tests/<path>.test.ts` (dot reporter). Smoke-test the **built** CLI (`node dist/cli.cjs …`) before claiming a change works.
 On Windows: run from the upper-case drive letter (`D:\Github\pkinative-cli`; from `d:` vitest reports "no tests"); PowerShell swallows a bare `--` after `npm run`, so call `npx tsx scripts/gate.ts --fast` or `--only <step>`; OpenSSL from Git for Windows writes CRLF and the fixtures are stored LF (`scripts/fixtures/make-test-pki.sh` normalises them).
 
@@ -50,6 +50,8 @@ On Windows: run from the upper-case drive letter (`D:\Github\pkinative-cli`; fro
 | `tests/` | `commands/`, `utils/`, `docs/` (surface, usage, fixtures), `regression/` (samples, engine surface), `parity/`, `fuzz/`, `integration/` (built binary), `interop/` (OpenSSL) |
 | `tests/fixtures/pki/` | A TEST-ONLY PKI produced by OpenSSL, pinned by `tests/fixtures/SHA256SUMS` and described in `tests/fixtures/PROVENANCE.md` |
 | `samples/` | One `.sh` + `.ps1` pair per subcommand (`doctor` excepted), generated from `scripts/lib/sample-plan.ts` |
+| `fuzz/`, `.clusterfuzzlite/` | Coverage-guided fuzz targets of the CLI's own parsers (ADR 0008) |
+| `docs/assets/surface.json` | The command surface of the release (`scripts/build-cli-surface.ts`) |
 
 ## Architecture
 
