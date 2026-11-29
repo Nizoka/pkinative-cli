@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { COMMANDS, GLOBAL_FLAGS, type FlagSpec } from '../../src/commands/registry.js';
 import { LIMIT_FLAG_NAMES } from '../../src/utils/limits.js';
 import { HASHES } from '../../src/utils/signer.js';
-import { cli, envelope, fixture } from '../helpers/io.js';
+import { AT, cli, envelope, fixture } from '../helpers/io.js';
 
 const SIGNING = ['cert create', 'cert encode', 'csr create', 'cms sign', 'key check'];
 
@@ -80,6 +80,31 @@ describe('flag defaults', () => {
         for (const scope of await scopes()) {
             for (const line of scope.help.split('\n')) expect(line, scope.name).not.toMatch(/\((?:default: )?\d[\d ]*\)/);
         }
+    });
+
+    it('never writes one of a flag\'s own choices as a (default: …) behaviour', async () => {
+        // `(default: upper)` would state a fixed value in the form the test above does not read (audit V-03).
+        for (const scope of await scopes()) {
+            let current: FlagSpec | undefined;
+            for (const line of scope.help.split('\n')) {
+                const option = /^ {2}--([a-z0-9-]+)/.exec(line);
+                if (option !== null) current = scope.flags.find((f) => f.name === option[1]);
+                const behaviour = /\(default: ([^;,)]+)\)/.exec(line)?.[1];
+                if (behaviour !== undefined) expect(current?.value?.split('|') ?? [], `${scope.name}: ${line.trim()}`).not.toContain(behaviour);
+            }
+        }
+    });
+
+    it('gives --policy the initial policy set the engine uses when none is given: anyPolicy', async () => {
+        const registry = JSON.parse(readFileSync('docs/data/pkinative/defaults.json', 'utf8')) as { defaults: { option: string; default: string }[] };
+        expect(registry.defaults.find((d) => d.option === 'initialPolicySet')?.default).toContain('user-initial-policy-set of anyPolicy');
+        const chain = COMMANDS.find((c) => c.name === 'chain')?.subcommands ?? [];
+        expect(chain.map((s) => s.flags.find((f) => f.name === 'policy')?.default)).toEqual(['2.5.29.32.0', '2.5.29.32.0', '2.5.29.32.0']);
+        // Giving the default is the same call as leaving the flag out.
+        const argv = ['chain', 'verify', fixture('leaf.crt.pem'), '--trust', fixture('root.crt.pem'), '--untrusted', fixture('inter.crt.pem'), '--at', AT, '--json'];
+        const absent = await cli(argv);
+        expect(absent.code).toBe(0);
+        expect((await cli([...argv, '--policy', '2.5.29.32.0'])).stdout).toBe(absent.stdout);
     });
 
     it('gives each limit flag the bound pkinative limits reports', async () => {

@@ -373,7 +373,8 @@ Checks:
                             serverAuth, clientAuth, codeSigning, ...
   --host <name>             verify: the DNS name the leaf must hold
   --ip <address>            verify: the IP address the leaf must hold
-  --policy <oid>            Initial policy set (repeatable)
+  --policy <oid>            Initial policy set, repeatable
+                            (default 2.5.29.32.0; anyPolicy)
   --require-explicit-policy --inhibit-policy-mapping --inhibit-any-policy
                             RFC 5280 §6.1.1 policy inputs
 

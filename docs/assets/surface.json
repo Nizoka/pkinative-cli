@@ -2726,8 +2726,11 @@
       "cert encode.encoding": "hex",
       "csr create.encoding": "pem",
       "chain verify.at": "now",
+      "chain verify.policy": "2.5.29.32.0",
       "chain build.at": "now",
+      "chain build.policy": "2.5.29.32.0",
       "chain validate.at": "now",
+      "chain validate.policy": "2.5.29.32.0",
       "crl check.at": "now",
       "crl check.stale-tolerance": "0",
       "ocsp request.hash": "SHA-1",
@@ -2795,7 +2798,7 @@
     },
     {
       "id": "C5",
-      "summary": "The manifest's signing `--hash` value now includes `SHA-1`, and every flag that stands for a fixed value when left out carries it as `default` (also `structured.flagDefaults` of the surface file, global flags under `global.`)."
+      "summary": "The manifest's signing `--hash` value now includes `SHA-1`, and every flag whose help states a fixed default, `(default X)`, carries it as `default` (also `structured.flagDefaults` of the surface file, global flags under `global.`)."
     },
     {
       "id": "C6",

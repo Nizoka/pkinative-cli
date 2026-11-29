@@ -15,10 +15,11 @@ export interface FlagSpec {
     /** May be given several times. */
     readonly repeatable?: boolean;
     /**
-     * The value leaving the flag out stands for, when that is a fixed value the flag itself accepts. The help
-     * states it as `(default X)` (a limit flag: `pkinative limits`), and tests/docs/choices.test.ts holds the two
-     * to each other. `(default: …)` in the help is a behaviour instead: stdout, the positional, a value derived
-     * from the key. A config file's presentation keys (`encoding`, `format`) may replace a default.
+     * The fixed value leaving the flag out stands for. The help states it as `(default X)` (a limit flag:
+     * `pkinative limits`), and tests/docs/choices.test.ts holds the two to each other. A flag without one has
+     * no fixed default: the help says `(default: …)` for a behaviour or a value that depends on something else
+     * (stdout, the positional, another flag, the key, the input). A config file's `encoding` key replaces the
+     * default of --encoding.
      */
     readonly default?: string;
 }
@@ -109,7 +110,7 @@ const pathInputs: readonly FlagSpec[] = [
     { name: 'trust', value: 'file', repeatable: true },
     { name: 'at', value: 'instant', default: 'now' },
     { name: 'purpose', value: 'name|oid', repeatable: true },
-    { name: 'policy', value: 'oid', repeatable: true },
+    { name: 'policy', value: 'oid', repeatable: true, default: '2.5.29.32.0' },
     { name: 'require-explicit-policy' },
     { name: 'inhibit-policy-mapping' },
     { name: 'inhibit-any-policy' },
