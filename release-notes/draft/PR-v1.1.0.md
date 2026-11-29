@@ -8,7 +8,7 @@
 
 pkinative-cli adopts pkinative 1.1.0 whole: `acert inspect`, `acert verify-signature`, `tsp inspect-request` and `ocsp inspect-request`; the post-quantum key kinds; every bullet of the engine's 1.1.0 CHANGELOG mapped to a test or a typed waiver.
 It closes issues #7–#16 and the twelve Dependabot alerts, supersedes Dependabot PRs #2, #5 and #6, and aligns CI with the engine.
-Counts: 19 commands · 57 invocations · 329/329 engine exports reached · 806 tests · 100 % statements, branches, functions and lines · 61 samples.
+Counts: 19 commands · 57 invocations · 329/329 engine exports reached · 811 tests · 100 % statements, branches, functions and lines · 61 samples.
 
 Closes #7, closes #8, closes #9, closes #10, closes #11, closes #12, closes #13, closes #14, closes #15, closes #16.
 
@@ -89,12 +89,12 @@ Not verifiable on this host: ML-DSA verification succeeding (Node.js 22.23.2; CI
 
 | Command | Result |
 |---|---|
-| `npx tsx scripts/gate.ts` | 13 passed, 0 skipped in 145.4 s (at `cb76fa8`) |
+| `npx tsx scripts/gate.ts` | 13 passed, 0 skipped in 137.5 s (at `5f3c81c`) |
 | `npx tsx scripts/gate.ts --publish --require-all` | failed at `lint:certs`: zlint and pkilint are not installed on this host (CI installs them) |
 | `npx tsx scripts/gate.ts --publish` | 14 passed, 1 skipped (`lint:certs`, zlint not found) in 152.9 s |
-| `npm run test:coverage` | 806 tests, 2 skipped; 100 / 100 / 100 / 100 % |
+| `npm run test:coverage` | 811 tests, 2 skipped; 100 / 100 / 100 / 100 % |
 | `npm run compat:previous` | v1.0.0 suite: 42 files, 476 passed, 12 skipped (10 allow-listed with reasons, 2 skipped by v1.0.0) |
-| `npm run verify:docs` | 15 rules, 0 findings |
+| `npm run verify:docs` | 16 rules, 0 findings |
 | `npx tsx scripts/verify-samples.ts` | 61 samples match their baseline |
 | `npx tsx scripts/package-files.ts` | 11 files, exactly the manifest |
 | `npx tsx scripts/smoke-install.ts` | PASS (the installed bin answers) |
