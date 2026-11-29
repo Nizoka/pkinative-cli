@@ -7,6 +7,15 @@ import { cli, emptyDir, envelope, fixture, fixtureBytes } from '../helpers/io.js
 
 const ac = parseAttributeCertificate(fixtureBytes('acert.der'));
 
+/** The end offset of the DER element at `offset` (definite lengths, single-byte tags). */
+function elementEnd(der: Uint8Array, offset: number): number {
+    const first = der[offset + 1] as number;
+    if (first < 0x80) return offset + 2 + first;
+    let length = 0;
+    for (let i = 0; i < (first & 0x7f); i++) length = (length << 8) | (der[offset + 2 + i] as number);
+    return offset + 2 + (first & 0x7f) + length;
+}
+
 describe('acert', () => {
     it('inspects an attribute certificate, PEM or DER', async () => {
         const r = await cli(['acert', 'inspect', fixture('acert.pem')]);
@@ -42,6 +51,25 @@ describe('acert', () => {
         expect(bad.code).toBe(1);
         expect(JSON.parse(bad.stdout)).toEqual({ valid: false });
         expect(envelope(bad.stderr)).toMatchObject({ error: { code: 'E_VERIFY_FAILED' } });
+    });
+
+    it('refuses differing signature algorithm fields unless --allow-algorithm-mismatch', async () => {
+        // The outer Ed25519 identifier with an explicit NULL: the same algorithm, so the
+        // signature still verifies, but the field differs from acinfo.signature byte for byte.
+        const der = fixtureBytes('acert.der');
+        const tbsAt = 2 + ((der[1] as number) & 0x7f);
+        const tbsEnd = elementEnd(der, tbsAt);
+        const body = Buffer.concat([der.subarray(tbsAt, tbsEnd), Buffer.from('300706032b65700500', 'hex'), der.subarray(elementEnd(der, tbsEnd))]);
+        const path = join(emptyDir(), 'mismatch.der');
+        writeFileSync(path, Buffer.concat([Buffer.from([0x30, 0x82, body.length >> 8, body.length & 0xff]), body]));
+        const argv = ['acert', 'verify-signature', path, '--issuer', fixture('ed25519.crt.pem'), '--json'];
+        const refused = await cli(argv);
+        expect(refused.code).toBe(1);
+        expect(JSON.parse(refused.stdout)).toEqual({ valid: false });
+        expect(envelope(refused.stderr)).toMatchObject({ error: { code: 'E_VERIFY_FAILED' }, diagnostics: [{ code: 'PKI_DIAG_SIGNATURE_ALGORITHM_MISMATCH' }] });
+        const lifted = await cli([...argv, '--allow-algorithm-mismatch']);
+        expect(lifted.code).toBe(0);
+        expect(JSON.parse(lifted.stdout)).toEqual({ valid: true });
     });
 
     it('needs --issuer to verify, and a readable AC', async () => {
