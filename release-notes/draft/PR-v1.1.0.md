@@ -83,7 +83,7 @@ README, SUPPORT, SECURITY, CONTRIBUTING, ROADMAP, the KNOWLEDGE_BASE, AGENT_CONT
 
 Two findings belong to the engine and are issue drafts there, for the maintainer to submit: a per-algorithm capability probe for `doctor` (`../pkinative/.github/drafts/can-verify-algorithm.md`) and SLSA Build L3.
 
-Not verifiable on this host: ML-DSA verification succeeding (Node.js 22.23.2; CI's `ci (24)` and `ci (26)` legs exercise it), the npm Trusted Publishing binding, the live GitHub ruleset, a real `publish.yml` run. Residual, accepted as minor: a flag default that is wrong in both the registry and the help is caught by a test only for `--encoding` (12 of 13 invocations), the limits, the tolerances and `--policy`.
+Not verifiable on this host: ML-DSA verification succeeding (Node.js 22.23.2; CI's `ci (24)` and `ci (26)` legs exercise it), the npm Trusted Publishing binding, the live GitHub ruleset, a real `publish.yml` run. Residual, minor, tracked as an issue draft for after the release (`.github/drafts/registry-default-is-the-runtime-default.md`): several defaults are literals in the command code as well as in the registry, so a value wrong in both the registry and the help is caught only for `--encoding` (12 of 13 invocations), the limits, the tolerances and `--policy`.
 
 ## Validation (what actually ran, on Windows 11 Pro 10.0.26200, Node v22.23.2)
 
@@ -133,7 +133,9 @@ SLSA Build L3, which the engine moves to first. An issue draft for the engine is
    - `SecurityPolicy`: SECURITY.md has a private reporting route and an e-mail address; re-check its score after the merge.
 7. Repository topics (Settings → About): `pki`, `x509`, `cli`, `cryptography`, `certificates`, `ocsp`, `crl`, `cms`, `pkcs12`, `rfc5280`, `post-quantum`, `ml-dsa`, `attribute-certificate`, `zero-dependency`, `typescript`, `ai-agents`, `offline`, `openssl-alternative`.
 8. Submit the two issue drafts to pkinative if you agree with them: `../pkinative/.github/drafts/slsa-build-level-3.md` and `../pkinative/.github/drafts/can-verify-algorithm.md`.
-9. Optional: run `/release-audit` on the final commit for a second full audit before tagging.
+9. Settings → General → Social preview: upload `docs/assets/social-preview.png` (1280×640).
+10. Submit the issue draft `.github/drafts/registry-default-is-the-runtime-default.md` (the residual of the audit) if you agree with it.
+11. Optional: run `/release-audit` on the final commit for a second full audit before tagging.
 
 ## Self-review checklist
 

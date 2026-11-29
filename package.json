@@ -49,7 +49,8 @@
     "release:prepare": "npx tsx scripts/release-prepare.ts",
     "mutate": "npx tsx scripts/mutate.ts",
     "compat:previous": "npx tsx scripts/run-compat.ts",
-    "verify:issue": "node scripts/verify-issue.mjs"
+    "verify:issue": "node scripts/verify-issue.mjs",
+    "demo:gif": "npx tsx scripts/build-demo-gif.ts"
   },
   "keywords": [
     "pki",

@@ -18,6 +18,7 @@ import { checkAgentBudgets, checkAgentConfig, crlfTextFiles, parseLsFilesEol } f
 import { generatedDocs } from './lib/docs.ts';
 import { findNonEnglishProse } from './lib/prose-language.ts';
 import { BUDGETS, LEGAL_FILES, listFindings, manifestShapeFindings, PACKAGE_FILES_MANIFEST, sha256, type PackageFilesManifest } from './lib/package-files.ts';
+import { checkAssets, type AssetsManifest } from './lib/assets.ts';
 import { checkFunding } from './lib/funding.ts';
 import { SURFACE_PATH, surfaceSyncFindings } from './lib/cli-surface.ts';
 import { SAMPLES } from './lib/sample-plan.ts';
@@ -73,7 +74,7 @@ const countOf = (path: string, key: string): number => {
 export const FIGURES: ReadonlyArray<{ readonly what: string; readonly value: number; readonly phrases: readonly RegExp[] }> = [
     { what: 'commands', value: COMMANDS.length, phrases: [/\b(\d+) commands\b/g] },
     { what: 'subcommands', value: COMMANDS.reduce((n, c) => n + c.subcommands.length, 0), phrases: [/\b(\d+) subcommands\b/g] },
-    { what: 'engine exports', value: surface.exports.length, phrases: [/\b(\d+) exports\b/g, /\blists all (\d+)\b/g] },
+    { what: 'engine exports', value: surface.exports.length, phrases: [/\b(\d+) exports\b/g, /\blists all (\d+)\b/g, /\ball (\d+) engine exports\b/g] },
     { what: 'runtime exports', value: surface.exports.filter((e) => e.kind !== 'type').length, phrases: [/\b(\d+) runtime exports\b/g] },
     { what: 'types', value: surface.exports.filter((e) => e.kind === 'type').length, phrases: [/\b(\d+) types\b/g, /\b(\d+) type exports\b/g] },
     { what: 'E_* classes', value: ERROR_CODES.length, phrases: [/\b(\d+) `?E_\*`? classes\b/g, /\b(\d+) (?:stable )?CLI classes\b/g, /\b(\d+) classes\b/g] },
@@ -90,7 +91,7 @@ export const FIGURES: ReadonlyArray<{ readonly what: string; readonly value: num
 /** Files whose figures describe the current release (history is left alone). */
 function figureFiles(): string[] {
     const current = `release-notes/v${pkg.version}.md`;
-    return [...markdownFiles().filter((f) => !f.startsWith('release-notes/') && f !== 'CHANGELOG.md'), current, 'llms.txt'].filter((f) => existsSync(join(ROOT, f)));
+    return [...markdownFiles().filter((f) => !f.startsWith('release-notes/') && f !== 'CHANGELOG.md'), current, 'llms.txt', 'docs/assets/social-preview.svg'].filter((f) => existsSync(join(ROOT, f)));
 }
 
 function figures(): string[] {
@@ -328,6 +329,12 @@ function surfaceSync(): string[] {
     return surfaceSyncFindings(optional(SURFACE_PATH), optional(`release-notes/v${pkg.version}.md`), pkg.engines.node);
 }
 
+/** The social preview is not stale, the demo GIF is shown and in budget, and the site and addresses are the project's (scripts/lib/assets.ts). */
+function assets(): string[] {
+    const file = (path: string): Uint8Array | undefined => (existsSync(join(ROOT, path)) ? new Uint8Array(readFileSync(join(ROOT, path))) : undefined);
+    return checkAssets({ manifest: readJson<AssetsManifest>('docs/data/assets.json'), file, readme: read('README.md'), citation: read('CITATION.cff'), security: read('SECURITY.md'), securityTxt: read('docs/.well-known/security.txt'), securityInsights: read('.github/SECURITY-INSIGHTS.yml') });
+}
+
 /** The ways to fund the project agree everywhere, and the Bitcoin address passes its checksum (scripts/lib/funding.ts). */
 function funding(): string[] {
     return checkFunding({ fundingYml: read('.github/FUNDING.yml'), packageFunding: (pkg as { funding?: unknown }).funding, readme: read('README.md'), support: read('SUPPORT.md'), fundingJson: read('funding.json') });
@@ -393,6 +400,7 @@ export const RULES: readonly Rule[] = [
     { id: 'adr', holds: 'ADRs are numbered without gaps and carry a status', check: adrs },
     { id: 'prose-language', holds: 'the Markdown docs and llms.txt are English: no line of another Latin-script language, no mojibake', check: proseLanguage },
     { id: 'surface-sync', holds: 'docs/assets/surface.json equals a fresh computation of the command surface (scripts/lib/cli-surface.ts), its release-time facts excepted', check: surfaceSync },
+    { id: 'assets', holds: 'the social preview PNG matches its SVG (pinned SHA-256) and is 1280x640; the README shows demo.gif, a GIF89a under its budget; CITATION.cff, SECURITY.md, security.txt and SECURITY-INSIGHTS give pkinative.dev, hello@ and security@pkinative.dev', check: assets },
     { id: 'funding', holds: 'FUNDING.yml, package.json, README.md, SUPPORT.md and funding.json name the same channels and one Bitcoin address, whose bech32 checksum holds', check: funding },
     { id: 'eol-lf', holds: 'every tracked text blob is LF (git ls-files --eol; -text and binary paths exempt)', check: eolLf },
 ];

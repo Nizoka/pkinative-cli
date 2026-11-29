@@ -10,6 +10,8 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Sponsor: GitHub Sponsors](https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/Nizoka)
 
+<p align="center"><img src="docs/assets/demo.gif" width="800" alt="Terminal demo, twenty seconds: npm install pkinative-cli adds the CLI and its one dependency; pkinative chain verify refuses the host wrong.example.test with the stable reason code PKI_REASON_NAME_MISMATCH and its RFC (RFC 6125 §6), exit 1; the same chain with --host example.test is valid, exit 0; and with --json --summary an agent gets the verdict as one line of JSON on stdout and the E_VERIFY_FAILED envelope on stderr. Every line on screen is the output of the built CLI over the TEST-ONLY fixtures."></p>
+
 The official command line for [pkinative](https://github.com/Nizoka/pkinative), the zero-dependency PKI engine.
 Inspect and verify X.509 certificates, requests, RFC 5755 attribute certificates, CRLs, OCSP responses, CMS signatures and RFC 3161 time-stamps;
 build and validate certification paths; issue certificates and requests; sign CMS; open PKCS#8 and PKCS#12;

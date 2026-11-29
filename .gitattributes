@@ -23,6 +23,7 @@
 *.tst   binary
 *.bin   binary
 *.png   binary
+*.gif   binary
 
 # PEM is text; the CRLF variants are generated inside the tests, never committed.
 *.pem   text eol=lf
