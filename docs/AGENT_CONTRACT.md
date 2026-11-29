@@ -24,7 +24,7 @@ Success:
 Failure:
 
 ```json
-{"ok":false,"command":"chain verify","error":{"code":"E_VERIFY_FAILED","message":"…","reasons":[{"code":"PKI_REASON_REVOKED","path":"crl", "…":"…"}]},"diagnostics":[]}
+{"ok":false,"command":"chain verify","error":{"code":"E_VERIFY_FAILED","message":"…","reasons":[{"code":"PKI_REASON_REVOKED","path":"crls[0]", "…":"…"}]},"diagnostics":[]}
 ```
 
 | Field | Present | Meaning |

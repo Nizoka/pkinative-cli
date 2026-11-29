@@ -1,6 +1,7 @@
 // `pkinative p12 inspect|verify-mac|bags|open` — PKCS#12 (RFC 7292), PBES2
-// and PBMAC1 (RFC 9579) only: the legacy RC2/3DES ciphers and the RFC 7292
-// Appendix B MAC are refused by pkinative's doctrine (its ADR 0002).
+// and PBMAC1 (RFC 9579) only: the legacy RC2/3DES ciphers are refused by
+// pkinative's doctrine (its ADR 0002); the RFC 7292 Appendix B MAC is never
+// checked (verify-mac refuses it, open reports unverified integrity).
 // Reports are curated views: no key or secret byte is ever printed.
 
 import {

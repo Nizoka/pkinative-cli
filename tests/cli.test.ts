@@ -214,10 +214,23 @@ describe('run: a command', () => {
         expect(await planted({ 'max-depth': '1000' }, ['limits'])).toBe(2);
     });
 
-    it('prints a stack trace with PKINATIVE_DEBUG=1', async () => {
-        const r = await cli(['limits', '--max-depth', 'x'], { env: { PKINATIVE_DEBUG: '1' } });
-        expect(r.code).toBe(2);
-        expect(r.stderr).toMatch(/\n\s+at /);
+    it('prints a stack trace with PKINATIVE_DEBUG=1 for an unexpected E_RUNTIME only (#9)', async () => {
+        const usage = await cli(['limits', '--max-depth', 'x'], { env: { PKINATIVE_DEBUG: '1' } });
+        expect(usage.code).toBe(2);
+        expect(usage.stderr).not.toMatch(/\n\s+at /);
+        const { reportFailure } = await import('../src/cli.js');
+        const { CliError, ErrorCode } = await import('../src/utils/error.js');
+        const { memoryIo } = await import('./helpers/io.js');
+        const env = { PKINATIVE_DEBUG: '1' };
+        const unexpected = memoryIo({ env });
+        reportFailure(unexpected.io, 'x', new Error('boom'), undefined, false);
+        expect(unexpected.stderr()).toMatch(/^error E_RUNTIME: boom\nError: boom\n\s+at /);
+        const runtime = memoryIo({ env });
+        reportFailure(runtime.io, 'x', new CliError('late', 1, ErrorCode.RUNTIME), undefined, true);
+        expect(runtime.stderr()).toMatch(/\n\s+at /);
+        const expected = memoryIo({ env });
+        reportFailure(expected.io, 'x', new CliError('bad input', 1, ErrorCode.INPUT), undefined, false);
+        expect(expected.stderr()).toBe('error E_INPUT: bad input\n');
     });
 });
 

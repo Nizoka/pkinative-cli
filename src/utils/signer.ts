@@ -47,7 +47,7 @@ const KEY_TYPE_MAP: Readonly<Record<(typeof KEY_TYPES)[number], KeyType>> = {
 };
 
 const CURVE_HASH: Readonly<Record<EcCurve, SignatureHash>> = { 'P-256': 'SHA-256', 'P-384': 'SHA-384', 'P-521': 'SHA-512' };
-const HASHES: readonly SignatureHash[] = ['SHA-1', 'SHA-256', 'SHA-384', 'SHA-512'];
+export const HASHES: readonly SignatureHash[] = ['SHA-1', 'SHA-256', 'SHA-384', 'SHA-512'];
 const PASSWORD_REMEDY = '--password-file <file> | --password-stdin | PKINATIVE_PASSWORD';
 
 function hashFlag(ctx: Ctx): SignatureHash | undefined {
@@ -123,6 +123,8 @@ export interface ImportedKey {
     readonly publicKey: Uint8Array | undefined;
 }
 
+const isMlDsa = (kind: string): kind is 'ml-dsa-44' | 'ml-dsa-65' | 'ml-dsa-87' => kind.startsWith('ml-dsa-');
+
 /** Import a PKCS#8 file (plain, or PBES2-encrypted with `password`) into a signing key. */
 export async function importKeyFile(ctx: Ctx, path: string | undefined, password: string | undefined, hint: KeyType | undefined): Promise<ImportedKey> {
     const obj = await readPkiObject(ctx, path, 'private key', [...LABELS.privateKey, ...LABELS.encryptedPrivateKey]);
@@ -130,6 +132,11 @@ export async function importKeyFile(ctx: Ctx, path: string | undefined, password
     if (!encrypted) {
         const info = guard('Cannot read the private key', () => parsePrivateKeyInfo(obj.der, parseOptions(ctx)));
         if (info.kind === 'unknown') throw new CliError(`The private key algorithm ${info.algorithm.oid} cannot sign through Web Crypto.`, 1, ErrorCode.UNSUPPORTED);
+        // pkinative 1.1.0 names an ML-DSA key but never signs with one (ADR 0026 of the engine):
+        // refuse it by name, before the RSA branch of signatureAlgorithm() asks for a scheme.
+        if (isMlDsa(info.kind)) {
+            throw new CliError(`An ${info.kind.toUpperCase()} private key cannot sign: pkinative verifies ML-DSA signatures but does not create them.`, 1, ErrorCode.UNSUPPORTED);
+        }
         const algorithm = signatureAlgorithm(ctx, info.kind, info.curve);
         const signer = await guardAsync('Cannot import the private key', () => importPrivateKey(obj.der, { ...parseOptions(ctx), algorithm }));
         return { signer, encrypted, publicKey: derivePublicKey(obj.der) };

@@ -34,8 +34,8 @@ describe('CliError', () => {
 });
 
 describe('PKI_TO_CLI', () => {
-    it('maps exactly the 57 codes of the pinned registry', () => {
-        expect(PKI_ERROR_CODES).toHaveLength(57);
+    it('maps exactly the 58 codes of the pinned registry', () => {
+        expect(PKI_ERROR_CODES).toHaveLength(58);
         expect([...PKI_ERROR_CODES].sort()).toEqual(registry.errors.map((e) => e.code).sort());
     });
 

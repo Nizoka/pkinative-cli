@@ -204,3 +204,20 @@ describe('engine bounds through the CLI', () => {
         expect(envelope(r.stderr)).toMatchObject({ error: { reasons: [{ code: 'PKI_REASON_INPUT_MALFORMED', errorCode: 'PKI_LIMIT_EXCEEDED', path: 'pkcs12' }] } });
     });
 });
+
+describe('p12 --help states the classes and exit codes p12 returns (#12)', () => {
+    it('matches open and verify-mac on the fixtures it names', async () => {
+        const help = (await cli(['p12', '--help'])).stdout.replace(/\s+/g, ' ');
+        expect(help).toContain('The legacy RC2 / 3DES ciphers are refused by doctrine (E_SECURITY)');
+        expect(help).toContain('open reports unverified integrity (E_VERIFY_FAILED, lifted by --allow-unverified-integrity)');
+        expect(help).toContain('exits 2 (E_USAGE) for an RSA key without --rsa-scheme');
+        const rsa = await cli(['p12', 'open', fixture('rsa.p12'), '--json'], { env: ENV });
+        expect(rsa.code).toBe(2);
+        expect(envelope(rsa.stderr)).toMatchObject({ error: { code: 'E_USAGE' } });
+        expect(rsa.stdout).not.toBe('');
+        const legacy = await cli(['p12', 'open', fixture('legacy.p12'), '--json'], { env: ENV });
+        expect(envelope(legacy.stderr)).toMatchObject({ error: { code: 'E_SECURITY' } });
+        const nomac = await cli(['p12', 'verify-mac', fixture('nomac.p12'), '--json'], { env: ENV });
+        expect(envelope(nomac.stderr)).toMatchObject({ error: { code: 'E_VERIFY_FAILED' } });
+    });
+});

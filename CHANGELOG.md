@@ -7,6 +7,8 @@ The `0.0.1` on npm is an empty name reservation, never a release.
 
 ## [Unreleased]
 
+## [1.1.0] – 2026-11-29
+
 ## [1.0.0] – 2026-10-08
 
 The first release: the whole of [pkinative 1.0.0](https://github.com/Nizoka/pkinative/releases/tag/v1.0.0) on the command line, offline, under one `--json` contract.
@@ -56,5 +58,6 @@ The first release: the whole of [pkinative 1.0.0](https://github.com/Nizoka/pkin
 - **docs:** README, `docs/KNOWLEDGE_BASE.md`, `docs/AGENT_CONTRACT.md`, `docs/THREAT_MODEL.md`, seven ADRs, `SECURITY.md` with the release verification commands, and the agent layer (`AGENTS.md`, `.github/instructions/`, `.claude/`).
 - **docs:** the `cert create` defaults (a random 127-bit serial, `notBefore` now, 365 days) in the help, the knowledge base and `schema cert-spec`; the `cert encode signature-algorithm --key` usage line; what `chain build` prints and why; `--version` described exactly; `--version --json` and `--help --json` named as the two invocations that write no envelope.
 
-[Unreleased]: https://github.com/Nizoka/pkinative-cli/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/Nizoka/pkinative-cli/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/Nizoka/pkinative-cli/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Nizoka/pkinative-cli/releases/tag/v1.0.0

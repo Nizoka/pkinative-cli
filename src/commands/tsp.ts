@@ -1,4 +1,4 @@
-// `pkinative tsp request|inspect|verify` — RFC 3161 time-stamping, offline:
+// `pkinative tsp request|inspect|inspect-request|verify` — RFC 3161 time-stamping, offline:
 // the CLI writes the request and judges the response; posting it to a TSA is
 // the caller's (curl --data-binary @req.tsq -H 'Content-Type: application/timestamp-query').
 
@@ -7,11 +7,13 @@ import {
     computeFingerprint,
     createTimeStampRequest,
     getOidName,
+    parseTimeStampRequest,
     parseTimeStampResponse,
     parseTimeStampToken,
     parseTstInfo,
     verifyTimeStampToken,
     type TimeStampHashAlgorithm,
+    type TimeStampRequest,
     type TimeStampToken,
     type TstInfo,
     type VerifyTimeStampTokenReport,
@@ -22,7 +24,7 @@ import { CliError, ErrorCode, usageError } from '../utils/error.js';
 import { emitArtifact, emitReport } from '../utils/output.js';
 import { guard, guardAsync, isPkiCode, mapPkiError } from '../utils/pkierr.js';
 import { LABELS, readContentBytes, readPkiBundle, readPkiBytes } from '../utils/pki-input.js';
-import { dn, generalName, renderVerdict } from '../utils/render.js';
+import { dn, generalName, oidName, renderVerdict } from '../utils/render.js';
 import { formatInstant, parseInstant } from '../utils/time.js';
 import { fromHex, toHex } from '../utils/wire.js';
 import { readCertificates } from './cert.js';
@@ -133,6 +135,29 @@ async function inspect(ctx: Ctx): Promise<void> {
     ].join('\n'), () => ({ as: shown.as, ...(info !== undefined ? { genTime: info.genTime.epochMilliseconds, serialNumber: info.serialNumber.hex } : {}) }));
 }
 
+/** The text view of a time-stamp request; the JSON report is the engine's value. */
+export function renderTimeStampRequest(req: TimeStampRequest): string {
+    return [
+        'TimeStampReq (RFC 3161 §2.4.1)',
+        `  Imprint:    ${oidName(req.messageImprint.hashAlgorithm.oid)} ${toHex(req.messageImprint.hashedMessage)}`,
+        `  Policy:     ${req.policy ?? '(any)'}`,
+        `  Nonce:      ${req.nonce?.toString() ?? '(none)'}`,
+        `  Cert req:   ${req.certReq ? 'yes' : 'no'}`,
+        `  Extensions: ${req.extensions.length}`,
+    ].join('\n');
+}
+
+async function inspectRequest(ctx: Ctx): Promise<void> {
+    const der = await readPkiBytes(ctx, getStringFlag(ctx.args.flags, 'input') ?? ctx.args.positionals[0], 'time-stamp request');
+    const req = guard('Cannot read the time-stamp request', () => parseTimeStampRequest(der, parseOptions(ctx)));
+    emitReport(ctx, req, () => renderTimeStampRequest(req), () => ({
+        hashAlgorithm: req.messageImprint.hashAlgorithm.oid,
+        hashedMessage: req.messageImprint.hashedMessage,
+        ...(req.nonce !== undefined ? { nonce: req.nonce } : {}),
+        certReq: req.certReq,
+    }));
+}
+
 export function renderVerify(ctx: Ctx, report: VerifyTimeStampTokenReport): string {
     return [
         renderVerdict(ctx.color, report.valid, 'time-stamp', report.reasons),
@@ -184,6 +209,7 @@ export async function tsp(ctx: Ctx): Promise<void> {
     switch (ctx.command) {
         case 'tsp request': return request(ctx);
         case 'tsp inspect': return inspect(ctx);
+        case 'tsp inspect-request': return inspectRequest(ctx);
         default: return verify(ctx);
     }
 }

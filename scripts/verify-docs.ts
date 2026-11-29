@@ -18,6 +18,7 @@ import { checkAgentBudgets, checkAgentConfig, crlfTextFiles, parseLsFilesEol } f
 import { generatedDocs } from './lib/docs.ts';
 import { findNonEnglishProse } from './lib/prose-language.ts';
 import { BUDGETS, LEGAL_FILES, listFindings, manifestShapeFindings, PACKAGE_FILES_MANIFEST, sha256, type PackageFilesManifest } from './lib/package-files.ts';
+import { checkFunding } from './lib/funding.ts';
 import { SAMPLES } from './lib/sample-plan.ts';
 import { ps1Script, samplePath, shScript } from './lib/samples.ts';
 import { surfaceDocument } from './lib/surface.ts';
@@ -46,6 +47,9 @@ function markdownFiles(): string[] {
             const path = dir === '' ? entry.name : `${dir}/${entry.name}`;
             if (SKIP_DIRS.has(entry.name) || path === 'docs/data/pkinative') continue;
             if (entry.isDirectory()) walk(path);
+            // A generated issue draft is git-ignored: a local file no reader of the repository sees (and,
+            // once filed, a snapshot of the release it was written against). README and TEMPLATE are tracked.
+            else if (dir === '.github/drafts' && entry.name !== 'README.md' && entry.name !== 'TEMPLATE.md') continue;
             else if (entry.name.endsWith('.md')) out.push(path);
         }
     };
@@ -76,7 +80,7 @@ export const FIGURES: ReadonlyArray<{ readonly what: string; readonly value: num
     { what: 'reasons', value: countOf('docs/data/pkinative/reasons.json', 'reasons'), phrases: [/\b(\d+) (?:`?PKI_REASON_\*`? )?reasons\b/g] },
     { what: 'diagnostics', value: countOf('docs/data/pkinative/diagnostics.json', 'diagnostics'), phrases: [/\b(\d+) (?:`?PKI_DIAG_\*`? )?diagnostics\b/g] },
     { what: 'limits', value: LIMIT_FLAG_NAMES.length, phrases: [/\b(\d+) (?:pkinative )?(?:security )?bounds\b/g, /\b(\d+) limits\b/g] },
-    { what: 'engine CHANGELOG bullets', value: readJson<{ items: unknown[] }>('tests/regression/engine-surface.json').items.length, phrases: [/\b(\d+) bullets\b/g] },
+    { what: 'engine CHANGELOG bullets', value: readJson<{ entries: { items: unknown[] }[] }>('tests/regression/engine-surface.json').entries.reduce((n, e) => n + e.items.length, 0), phrases: [/\b(\d+) bullets\b/g] },
     { what: 'samples', value: SAMPLES.length, phrases: [/\b(\d+) samples\b/g, /\b(\d+) pinned samples\b/g] },
     { what: 'invocations', value: COMMANDS.reduce((n, c) => n + Math.max(1, c.subcommands.length), 0), phrases: [/\b(\d+) invocations\b/g] },
     { what: 'schema subjects', value: SUBJECTS.length, phrases: [/\b(\d+) schema subjects\b/g] },
@@ -317,6 +321,11 @@ function agentBudget(): string[] {
     return checkAgentBudgets({ claudeMd: read('CLAUDE.md'), resolveImport: optional, copilot: optional('.github/copilot-instructions.md'), rules });
 }
 
+/** The ways to fund the project agree everywhere, and the Bitcoin address passes its checksum (scripts/lib/funding.ts). */
+function funding(): string[] {
+    return checkFunding({ fundingYml: read('.github/FUNDING.yml'), packageFunding: (pkg as { funding?: unknown }).funding, readme: read('README.md'), support: read('SUPPORT.md'), fundingJson: read('funding.json') });
+}
+
 /** The docs are English (AGENTS.md §Mission): no line of another Latin-script language, no mojibake. */
 function proseLanguage(): string[] {
     return [...markdownFiles(), 'llms.txt'].filter((file) => existsSync(join(ROOT, file))).flatMap((file) =>
@@ -376,6 +385,7 @@ export const RULES: readonly Rule[] = [
     { id: 'package-files', holds: 'the pinned tarball list obeys the packing rules and the legal texts are unchanged', check: packageFiles },
     { id: 'adr', holds: 'ADRs are numbered without gaps and carry a status', check: adrs },
     { id: 'prose-language', holds: 'the Markdown docs and llms.txt are English: no line of another Latin-script language, no mojibake', check: proseLanguage },
+    { id: 'funding', holds: 'FUNDING.yml, package.json, README.md, SUPPORT.md and funding.json name the same channels and one Bitcoin address, whose bech32 checksum holds', check: funding },
     { id: 'eol-lf', holds: 'every tracked text blob is LF (git ls-files --eol; -text and binary paths exempt)', check: eolLf },
 ];
 

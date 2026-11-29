@@ -1,4 +1,4 @@
-// `pkinative ocsp request|cert-id|inspect|verify-signature|check` — OCSP
+// `pkinative ocsp request|cert-id|inspect|inspect-request|verify-signature|check` — OCSP
 // (RFC 6960). Offline: the CLI writes the request and judges the response;
 // sending one to a responder is the caller's (curl --data-binary @req.der).
 
@@ -12,6 +12,7 @@ import {
     KEY_PURPOSES,
     OCSP_NONCE_OID,
     parseCertificate,
+    parseOcspRequest,
     parseOcspResponse,
     readOctetString,
     verifyCertificateSignature,
@@ -20,6 +21,7 @@ import {
     type Certificate,
     type OcspBasicResponse,
     type OcspHashAlgorithm,
+    type OcspRequest,
     type OcspResponse,
 } from '../core-bridge/index.js';
 import { parseOptions, type Ctx } from '../context.js';
@@ -28,7 +30,7 @@ import { CliError, ErrorCode, usageError } from '../utils/error.js';
 import { emitArtifact, emitReport } from '../utils/output.js';
 import { guard, guardAsync } from '../utils/pkierr.js';
 import { LABELS, readPkiObject } from '../utils/pki-input.js';
-import { dn, renderVerdict } from '../utils/render.js';
+import { dn, generalName, oidName, renderVerdict } from '../utils/render.js';
 import { formatInstant, parseInstant } from '../utils/time.js';
 import { fromHex, toHex } from '../utils/wire.js';
 import { readCertificate } from './cert.js';
@@ -105,6 +107,27 @@ async function inspect(ctx: Ctx): Promise<void> {
     emitReport(ctx, response, () => renderOcsp(response), () => ({
         status: response.status,
         responses: response.basicResponse?.responses.map((r) => ({ serial: r.certId.serialNumber.hex, status: r.status.kind })) ?? [],
+    }));
+}
+
+/** The text view of an OCSP request; the JSON report is the engine's value. A request signature is shown, never verified. */
+export function renderOcspRequest(req: OcspRequest): string {
+    return [
+        'OCSP request (RFC 6960 §4.1)',
+        `  Requestor:  ${req.requestorName === undefined ? '(not named)' : generalName(req.requestorName)}`,
+        `  Signed:     ${req.signature === undefined ? 'no' : `yes, ${oidName(req.signature.signatureAlgorithm.oid)} (not verified)`}`,
+        `  Nonce:      ${req.nonce === undefined ? '(none)' : toHex(req.nonce)}`,
+        ...req.requests.map((r) => `  serial ${r.certId.serialNumber.hex}: ${oidName(r.certId.hashAlgorithm.oid)} name ${toHex(r.certId.issuerNameHash)} key ${toHex(r.certId.issuerKeyHash)}`),
+    ].join('\n');
+}
+
+async function inspectRequest(ctx: Ctx): Promise<void> {
+    const obj = await readPkiObject(ctx, getStringFlag(ctx.args.flags, 'input') ?? ctx.args.positionals[0], 'OCSP request', LABELS.any);
+    const req = guard('Cannot read the OCSP request', () => parseOcspRequest(obj.der, parseOptions(ctx)));
+    emitReport(ctx, req, () => renderOcspRequest(req), () => ({
+        serials: req.requests.map((r) => r.certId.serialNumber.hex),
+        ...(req.nonce !== undefined ? { nonce: req.nonce } : {}),
+        signed: req.signature !== undefined,
     }));
 }
 
@@ -204,6 +227,7 @@ export async function ocsp(ctx: Ctx): Promise<void> {
         case 'ocsp request': return request(ctx);
         case 'ocsp cert-id': return certId(ctx);
         case 'ocsp inspect': return inspect(ctx);
+        case 'ocsp inspect-request': return inspectRequest(ctx);
         case 'ocsp verify-signature': return verifySignature(ctx);
         default: return check(ctx);
     }

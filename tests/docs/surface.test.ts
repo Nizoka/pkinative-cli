@@ -51,9 +51,9 @@ describe('surface matrix', () => {
         expect(wrong).toEqual([]);
     });
 
-    it('reaches every one of the 294 exports', () => {
+    it('reaches every one of the 329 exports', () => {
         const doc = surfaceDocument() as { counts: Record<string, number>; exports: { name: string; via: string[] }[] };
-        expect(doc.counts).toEqual({ exports: 294, capability: 117, typeOnly: 177 });
+        expect(doc.counts).toEqual({ exports: 329, capability: 121, typeOnly: 208 });
         const unreached = doc.exports.filter((e) => e.via.length === 0).map((e) => e.name);
         expect(unreached).toEqual([]);
     });
@@ -85,7 +85,7 @@ describe('surface matrix', () => {
         expect(readFileSync('docs/data/core-exports.json', 'utf8')).toBe(JSON.stringify(surfaceDocument(), null, 2) + '\n');
     });
 
-    it('vendors the v1.0.0 registries at schemaVersion 1', () => {
+    it('vendors the pinned engine registries at schemaVersion 1', () => {
         for (const f of ['errors', 'reasons', 'diagnostics', 'limits', 'defaults', 'surfaces']) {
             const doc = JSON.parse(readFileSync(`docs/data/pkinative/${f}.json`, 'utf8')) as { schemaVersion: number };
             expect(doc.schemaVersion, f).toBe(1);

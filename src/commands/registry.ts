@@ -81,7 +81,8 @@ const signing: readonly FlagSpec[] = [
     { name: 'key', value: 'file' },
     { name: 'p12', value: 'file' },
     { name: 'key-type', value: 'type' },
-    { name: 'hash', value: 'SHA-256|SHA-384|SHA-512' },
+    // SHA-1 is listed because the parser accepts it; it signs only under --allow-sha1 (#11).
+    { name: 'hash', value: 'SHA-1|SHA-256|SHA-384|SHA-512' },
     { name: 'rsa-scheme', value: 'pkcs1|pss' },
     { name: 'salt-length', value: 'n' },
     { name: 'password-file', value: 'file' },
@@ -166,6 +167,12 @@ export const COMMANDS: readonly CommandSpec[] = [
         ],
     },
     {
+        name: 'acert', group: 'Certificates', summary: 'Inspect RFC 5755 attribute certificates and check their signature', flags: [], subcommands: [
+            { name: 'inspect', summary: 'Decode an attribute certificate', flags: [input, format] },
+            { name: 'verify-signature', summary: 'Verify the AC signature against its issuer certificate', flags: [input, { name: 'issuer', value: 'file' }, { name: 'allow-algorithm-mismatch' }, format] },
+        ],
+    },
+    {
         name: 'chain', group: 'Paths & revocation', summary: 'Verify, build and validate certification paths (RFC 5280)', flags: [], subcommands: [
             { name: 'verify', summary: 'One-call verdict: path, signatures, name, purpose, revocation', flags: [input, ...pathInputs, { name: 'untrusted', value: 'file', repeatable: true }, { name: 'host', value: 'name' }, { name: 'ip', value: 'address' }, { name: 'crl', value: 'file', repeatable: true }, { name: 'ocsp', value: 'file', repeatable: true }, { name: 'ocsp-nonce', value: 'hex' }, { name: 'require-ocsp-nonce' }, { name: 'require-revocation' }, format] },
             { name: 'build', summary: 'Find a path from the leaf to a trust anchor', flags: [input, ...pathInputs, { name: 'untrusted', value: 'file', repeatable: true }, format] },
@@ -185,6 +192,7 @@ export const COMMANDS: readonly CommandSpec[] = [
             { name: 'request', summary: 'Build an OCSP request for a certificate', flags: [{ name: 'cert', value: 'file' }, { name: 'issuer', value: 'file' }, { name: 'hash', value: 'SHA-1|SHA-256' }, { name: 'nonce', value: 'hex|random' }, ...artefact, label], operands: { max: 1, for: ['cert'] } },
             { name: 'cert-id', summary: 'Encode the CertID of a certificate', flags: [{ name: 'cert', value: 'file' }, { name: 'issuer', value: 'file' }, { name: 'hash', value: 'SHA-1|SHA-256' }, ...artefact, label], operands: { max: 1, for: ['cert'] } },
             { name: 'inspect', summary: 'Decode an OCSP response', flags: [input, format] },
+            { name: 'inspect-request', summary: 'Decode an OCSP request (signature shown, not verified)', flags: [input, format] },
             { name: 'verify-signature', summary: 'Verify the responder signature', flags: [input, { name: 'responder', value: 'file' }, format] },
             { name: 'check', summary: 'Decide a certificate status from an OCSP response', flags: [input, { name: 'cert', value: 'file' }, { name: 'issuer', value: 'file' }, { name: 'responder', value: 'file' }, { name: 'responder-trusted' }, { name: 'hash', value: 'SHA-1|SHA-256' }, { name: 'nonce', value: 'hex' }, { name: 'require-nonce' }, { name: 'at', value: 'instant' }, { name: 'stale-tolerance', value: 'ms' }, { name: 'future-tolerance', value: 'ms' }, format] },
         ],
@@ -203,13 +211,14 @@ export const COMMANDS: readonly CommandSpec[] = [
         name: 'tsp', group: 'Signatures & time-stamps', summary: 'RFC 3161 time-stamp requests, tokens and verdicts', flags: [], subcommands: [
             { name: 'request', summary: 'Build a time-stamp request', flags: [{ name: 'data', value: 'file' }, { name: 'digest', value: 'hex' }, { name: 'hash', value: 'SHA-256|SHA-384|SHA-512' }, { name: 'nonce', value: 'n|random' }, { name: 'policy', value: 'oid' }, { name: 'no-cert-req' }, ...artefact, label] },
             { name: 'inspect', summary: 'Decode a response, a token or a TSTInfo', flags: [input, { name: 'as', value: 'response|token|tstinfo' }, format] },
+            { name: 'inspect-request', summary: 'Decode a time-stamp request', flags: [input, format] },
             { name: 'verify', summary: 'Verify a time-stamp token or response', flags: [{ name: 'token', value: 'file' }, { name: 'response', value: 'file' }, { name: 'request', value: 'file' }, { name: 'data', value: 'file' }, { name: 'digest', value: 'hex' }, { name: 'trust', value: 'file', repeatable: true }, { name: 'untrusted', value: 'file', repeatable: true }, { name: 'crl', value: 'file', repeatable: true }, { name: 'ocsp', value: 'file', repeatable: true }, { name: 'require-revocation' }, { name: 'at', value: 'instant' }, { name: 'allow-noncritical-eku' }, format], operands: { max: 1, for: ['response', 'token'] } },
         ],
     },
     {
         name: 'key', group: 'Keys', summary: 'Inspect and test-import PKCS#8 private keys (never printed)', flags: [], subcommands: [
             { name: 'inspect', summary: 'Describe a key: algorithm, curve, encryption', flags: [input, format] },
-            { name: 'check', summary: 'Import or decrypt a key to prove it is usable', flags: [input, { name: 'key-type', value: 'type' }, { name: 'hash', value: 'SHA-256|SHA-384|SHA-512' }, { name: 'rsa-scheme', value: 'pkcs1|pss' }, { name: 'salt-length', value: 'n' }, { name: 'password-file', value: 'file' }, { name: 'password-stdin' }, format] },
+            { name: 'check', summary: 'Import or decrypt a key to prove it is usable', flags: [input, { name: 'key-type', value: 'type' }, { name: 'hash', value: 'SHA-1|SHA-256|SHA-384|SHA-512' }, { name: 'rsa-scheme', value: 'pkcs1|pss' }, { name: 'salt-length', value: 'n' }, { name: 'password-file', value: 'file' }, { name: 'password-stdin' }, format] },
         ],
     },
     {

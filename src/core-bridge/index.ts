@@ -1,7 +1,7 @@
 // The ONLY module that imports `pkinative`. Every engine symbol the CLI
 // reaches enters here, grouped by the capability ids of pkinative's
 // docs/data/surfaces.json, so tests/docs/surface.test.ts can prove that each
-// of the 117 runtime exports is re-exported once and reached by a command.
+// of the 121 runtime exports is re-exported once and reached by a command.
 
 export type * from 'pkinative';
 
@@ -121,6 +121,11 @@ export {
     verifyOcspSignature,
     checkOcspStatus,
     OCSP_NONCE_OID,
+    // x509-ocsp-request
+    parseOcspRequest,
+    // x509-attribute-certificate
+    parseAttributeCertificate,
+    verifyAttributeCertificateSignature,
     // cms-signed-data
     parseSignedData,
     createSignedData,
@@ -134,6 +139,8 @@ export {
     parseTstInfo,
     verifyTimeStampToken,
     addTimeStampToken,
+    // cms-timestamp-request
+    parseTimeStampRequest,
     // keys-pkcs8
     parsePrivateKeyInfo,
     parseEncryptedPrivateKeyInfo,

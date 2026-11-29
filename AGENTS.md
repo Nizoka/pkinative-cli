@@ -6,12 +6,13 @@ Claude Code loads [CLAUDE.md](CLAUDE.md), which imports this file. Agents that *
 
 ## Mission and constraints
 
-pkinative-cli is the official terminal front end of the [pkinative](https://github.com/Nizoka/pkinative) PKI engine: 18 commands
-that reach every one of its 294 exports — ASN.1, OIDs, PEM, fingerprints, X.509 certificates and requests, path validation,
-CRL and OCSP, CMS SignedData, RFC 3161 time-stamps, PKCS#8 and PKCS#12 — with an agent-first process contract.
+pkinative-cli is the official terminal front end of the [pkinative](https://github.com/Nizoka/pkinative) PKI engine: 19 commands
+that reach every one of its 329 exports — ASN.1, OIDs, PEM, fingerprints, X.509 certificates and requests, RFC 5755 attribute
+certificates, path validation, CRL and OCSP, CMS SignedData, RFC 3161 time-stamps, PKCS#8 and PKCS#12, post-quantum keys
+(ML-DSA verified where the host verifies it, SLH-DSA, ML-KEM) — with an agent-first process contract.
 
 - **One runtime dependency, one import point** ([ADR 0001](docs/adr/0001-one-runtime-dependency-one-bridge.md)). `pkinative` is the ONLY runtime dependency and all PKI logic lives there; every symbol enters through `src/core-bridge/index.ts` (ESLint `no-restricted-imports` and `tests/docs/surface.test.ts` refuse any other). Proposing another runtime package is a hard block.
-- **The whole surface, proven.** `docs/data/core-exports.json` maps each of the 294 exports to the subcommands that reach it; a new engine export fails the suite until a command reaches it.
+- **The whole surface, proven.** `docs/data/core-exports.json` maps each of the 329 exports to the subcommands that reach it; a new engine export fails the suite until a command reaches it.
 - **Agent-first.** stdout = artefact or report, stderr = diagnostics and the `--json` envelope, exit 0/1/2 (130/143 on a signal), 13 stable `E_*` classes carrying pkinative's `PKI_*` code verbatim. The contract, with its token economy (`--summary`, `--fields`, `schema`, `explain`), is [docs/AGENT_CONTRACT.md](docs/AGENT_CONTRACT.md).
 - **Offline, always.** No command opens a socket: CRLs, OCSP responses and time-stamps are files the caller fetched; requests are files the caller sends.
 - **Secrets stay secret.** A password is never accepted on argv (`--password-file`, `--password-stdin`, `PKINATIVE_PASSWORD`); `key` and `p12` reports are allow-list views that never carry a key byte.
@@ -42,7 +43,7 @@ On Windows: run from the upper-case drive letter (`D:\Github\pkinative-cli`; fro
 | `src/commands/registry.ts` | THE surface table: commands, subcommands, flags (parser, help parity, completions, manifest) |
 | `src/commands/usage.ts` | Hand-written help, held to the registry by `tests/docs/usage.test.ts` |
 | `src/commands/<name>.ts` | One file per command |
-| `src/utils/` | args, io (exclusive or atomic writes), pkierr (57 codes → 13 classes), wire (ADR 0018), secrets, signer, spki, x509-spec, key-views, render |
+| `src/utils/` | args, io (exclusive or atomic writes), pkierr (58 codes → 13 classes), wire (ADR 0018), secrets, signer, spki, x509-spec, key-views, render |
 | `src/core-bridge/index.ts` | The single `pkinative` import point, grouped by capability |
 | `docs/data/pkinative/` | pkinative's registries at the immutable `v1.0.0` tag (errors, reasons, diagnostics, limits, defaults, surfaces, api.frozen, changelog) |
 | `scripts/` | gate, verify-docs, surface and engine-surface builders, sample plan and verifier, package-files, smoke-install, release-prepare, agents:rules |
@@ -78,9 +79,9 @@ Adding or changing a subcommand touches ALL of these (the tests named fail on a 
 
 ## Counts and versions
 
-18 commands, 53 invocations (commands and subcommands), 13 error classes, 294 engine exports reached, 22 limit flags, 12 schema subjects, 57 pinned samples.
+19 commands, 57 invocations (each subcommand, plus each command that has none), 13 error classes, 329 engine exports reached, 22 limit flags, 12 schema subjects, 61 pinned samples.
 `npm run verify:docs` holds every count quoted in the docs to the source. Coverage: 100 % on statements, branches, functions and lines, never lowered.
-Engine: pkinative 1.0.0 (`^1.0.0`); Node.js `^22.22.2 || ^24.14.1 || >=25.8.2` (CVE-2026-21713).
+Engine: pkinative 1.1.0 (`^1.1.0`); Node.js `^22.22.2 || ^24.14.1 || ^25.8.2 || >=26.0.0` (CVE-2026-21713; 26 is an LTS line since 2026-10-28).
 
 ## Releasing and governance
 

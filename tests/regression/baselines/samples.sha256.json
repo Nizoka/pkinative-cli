@@ -32,11 +32,14 @@
     "chain-validate": "a4f6f5ddac1fe4777cb27b2330876a95b9449ed950755999b088a3865f501a1b",
     "crl-inspect": "7b1098aa2df55072b53695023266d011fba958ea60195c4d4905c7178ca4e59e",
     "crl-find": "96642ffcad891376015f1e5dd2186bb6f35355f479bed7d2e807be8e9ec93c20",
+    "acert-inspect": "56288a9ebd6759d9790e8b47195e7f71f24c6030ac00f708386197e825053376",
+    "acert-verify-signature": "119cdf3ebe26898a69ab38263f6dedac512135585c176b11fe69e81b903e29d6",
     "crl-verify-signature": "a5d5f9f6a65fd28350ba6de430132b122b47e625e1a89192657c1fd790d7eb1a",
     "crl-check": "f224b5e5566bc8d0728a0692afbc4be4503e5b60212e50d8c79f77693e0290b4",
     "ocsp-request": "d6e8d53f3744b5207be7bb563f00cdeda91a5bf7e5e88884be2a9f97909c5be2",
     "ocsp-cert-id": "f96dd5a8870bc2fece1282a9dd6b69f73cade126ae808a2f7c44ce0bb4b49390",
     "ocsp-inspect": "0a6b35d02360036c46eff6d5f987ea1ebfd6152cb17786fefdbd46fb6eeb1763",
+    "ocsp-inspect-request": "eb4f4d3c5dde1be6fc174a0dcd52150d59cafdddb268c2b90038af4c54fa1fdf",
     "ocsp-verify-signature": "236f7b1f884b36fd810a7a64502ad9d924fc1cf9b5a2ab58c17ba45d87177d2d",
     "ocsp-check": "9e69e78734ea299de15c4a4359e16049f354ed4731c3fd11781aba584ce461cd",
     "cms-sign": "fd34fd2847e2b730d9b4965f3336b958d8c7312ed88bfc83146dabcfe5504367",
@@ -47,6 +50,7 @@
     "cms-add-timestamp": "exit:1",
     "tsp-request": "659820e0580375946739e1ea48f62512e6aa2d4cd1b813681bbbc621d20fc696",
     "tsp-inspect": "9862e97589514cbb2955ebbef22bbd9e4ca521bb083e6c4da2e7df2987dc7262",
+    "tsp-inspect-request": "b7d41c55e1a6ef8705ab6ef5d71bd4333e5fd9b0141d9024fbfba22e5c408d9d",
     "tsp-verify": "bad5a364b21462d26b9d2a77680fbef7583a0d79ead2b8ce3d114fcc3ed50586",
     "key-inspect": "0c0e4efadd5415e73a07659ec146f6d333ef1e6844bbd9588f7ea641361fa735",
     "key-check": "ff902f7470fe3aec5735b2a2c6ee7e9757d5fdb54695328da448b090e58e44b0",
@@ -57,6 +61,6 @@
     "limits": "592d096a1a0ca6100b75393d556e748867f1ee2eee202f09ce3529da0ee3513a",
     "explain": "0e0459d17709955afcb1c625f68e85738687a0cf5a1a5901ad11b0d217f6ff82",
     "schema": "exit:0",
-    "completion": "5fcc52f28eca6aa52d940531e73e86f892236b6c7ee4426e5d18116e8af55889"
+    "completion": "57abb9851baface4ad97c0a5a6aedb1d392e6924789c21f490f718c3bb0da3e0"
   }
 }

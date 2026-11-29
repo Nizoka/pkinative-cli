@@ -136,6 +136,13 @@ describe('release-prepare', () => {
         expect(plan.texts.get('release-notes/draft/PR-v1.1.0.md')).toBe('# release: v1.1.0\n');
     });
 
+    it('keeps the words after the mark of the supported-versions row', () => {
+        const worded = (p: string): string | null => (p === 'SECURITY.md' ? '| 1.0.x | ✅ Supported: fixes land on the latest 1.x minor |\nnpm view pkinative-cli@1.0.0 x\n' : read(p));
+        const plan = planRelease(worded, '1.1.0', '2026-11-01');
+        expect(plan.failures).toBe(0);
+        expect(plan.texts.get('SECURITY.md')).toBe('| 1.1.x | ✅ Supported: fixes land on the latest 1.x minor |\nnpm view pkinative-cli@1.1.0 x\n');
+    });
+
     it('writes nothing it cannot complete', () => {
         const plan = planRelease((p) => (p === 'llms.txt' || p.startsWith('release-notes/') ? null : read(p)), '1.1.0', '2026-11-01');
         expect(plan.failures).toBe(3);

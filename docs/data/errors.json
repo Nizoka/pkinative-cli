@@ -277,6 +277,11 @@
       "exitCode": 1
     },
     {
+      "pkiCode": "PKI_X509_ATTRIBUTE_MALFORMED",
+      "cliCode": "E_PARSE",
+      "exitCode": 1
+    },
+    {
       "pkiCode": "PKI_LIMIT_EXCEEDED",
       "cliCode": "E_LIMIT",
       "exitCode": 1,

@@ -41,7 +41,7 @@ export const EDITS: readonly Edit[] = [
         replace: (v, _d, from) => `[Unreleased]: ${REPO}/compare/v${v}...HEAD\n[${v}]: ${REPO}/compare/v${from}...v${v}`,
     },
     { file: 'llms.txt', what: 'Version', pattern: /(Version )\d+\.\d+\.\d+/, replace: (v) => `$1${v}` },
-    { file: 'SECURITY.md', what: 'supported-versions row', pattern: /^\| \d+\.\d+\.x \| ✅ \|$/m, replace: (v) => `| ${minor(v)}.x | ✅ |` },
+    { file: 'SECURITY.md', what: 'supported-versions row', pattern: /^\| \d+\.\d+\.x \| ✅([^|\n]*)\|$/m, replace: (v) => `| ${minor(v)}.x | ✅$1|` },
     { file: 'SECURITY.md', what: 'versioned verification commands', pattern: /pkinative-cli([@-])\d+\.\d+\.\d+/g, replace: (v) => `pkinative-cli$1${v}` },
 ];
 

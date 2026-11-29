@@ -17,6 +17,11 @@ import {
 import type { Palette } from './colors.js';
 import { formatInstant } from './time.js';
 
+/** The registered name of an OID, or the dotted OID when it has none. */
+export function oidName(oid: string): string {
+    return getOidName(oid) ?? oid;
+}
+
 export function oidLabel(oid: string): string {
     const name = getOidName(oid);
     return name === undefined ? oid : `${name} (${oid})`;

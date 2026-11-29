@@ -99,6 +99,7 @@ export const LABELS = {
     certificate: ['CERTIFICATE', 'X509 CERTIFICATE', 'TRUSTED CERTIFICATE'],
     csr: ['CERTIFICATE REQUEST', 'NEW CERTIFICATE REQUEST'],
     crl: ['X509 CRL'],
+    attributeCertificate: ['ATTRIBUTE CERTIFICATE'],
     cms: ['CMS', 'PKCS7'],
     privateKey: ['PRIVATE KEY'],
     encryptedPrivateKey: ['ENCRYPTED PRIVATE KEY'],

@@ -153,15 +153,6 @@ export function renderReport(ctx: Ctx, report: VerifySignedDataReport): string {
 
 async function verify(ctx: Ctx): Promise<void> {
     const der = await readSignedDataDer(ctx);
-    // verifySignedData has no diagnostic sink (pkinative 1.0.0): parsing once first lets the warnings reach --strict
-    // (audit F-26). A structure the parser refuses is left to verifySignedData, whose verdict names the reason.
-    try {
-        parse(ctx, der);
-    } catch (e) {
-        // Under --strict the engine refuses at the first warning before any sink call: that refusal is the answer.
-        if (e instanceof CliError && e.pkiCode === 'PKI_STRICT_DIAGNOSTIC') throw e;
-        // Otherwise the verdict below says why.
-    }
     const { content, contentDigest } = await contentInputs(ctx);
     const trustPaths = getStringFlagAll(ctx.args.flags, 'trust');
     if (trustPaths.length === 0) throw usageError('cms verify needs --trust <file> (repeatable): the trust anchors.');
@@ -190,6 +181,10 @@ async function verify(ctx: Ctx): Promise<void> {
         allowTrailingData: hasFlag(ctx.args.flags, 'allow-trailing'),
         encodingRules: ctx.opts.ber ? 'ber' : 'der',
         limits: ctx.opts.limits,
+        // pkinative 1.1.0 gives verifySignedData a diagnostic sink (its ADR 0025): the warnings of every input
+        // reach ctx.diagnostics, and --strict escalates them in emitReport (E_CHECK_FAILED), as for every
+        // other report. `strict` itself is not forwarded: it would turn the refusal into a valid: false verdict.
+        onDiagnostic: (d) => { ctx.diagnostics.push(d); },
     }));
     ctx.status['valid'] = report.valid;
     emitReport(ctx, report, () => renderReport(ctx, report), () => ({

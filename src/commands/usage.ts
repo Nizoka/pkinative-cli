@@ -217,7 +217,8 @@ cms sign):
   --key-type <type>         Type of an encrypted key when no certificate or
                             public key tells it: ec-p256, ec-p384, ec-p521,
                             ed25519, ed448, rsa, rsa-pss
-  --hash <SHA-256|SHA-384|SHA-512>  Digest (default: the curve's, or SHA-256;
+  --hash <SHA-1|SHA-256|SHA-384|SHA-512>
+                            Digest (default: the curve's, or SHA-256;
                             SHA-1 only with --allow-sha1)
   --rsa-scheme <pkcs1|pss>  REQUIRED for an RSA key: there is no default
   --salt-length <n>         RSA-PSS salt length (default: the hash length)
@@ -405,6 +406,28 @@ Options:
   --format, -f <text|json>  Report format (json under --json)
 `;
 
+const ACERT_USAGE = `\
+pkinative acert — Attribute certificates (RFC 5755)
+
+Usage:
+  pkinative acert inspect [<ac>]
+  pkinative acert verify-signature [<ac>] --issuer <cert>
+
+inspect reads the holder, the issuer, the validity, the attributes of §4.4 and
+the AC extensions; the profile is reported as PKI_DIAG_AC_* diagnostics.
+verify-signature checks the AC signature against the AC issuer's certificate
+(exit 1, E_VERIFY_FAILED, when it does not verify). RFC 5755 §5 validation
+(the holder, the issuer's authority, revocation) is not performed: pkinative
+does not implement it, so the CLI does not either.
+
+Options:
+  --input, -i <file>        The AC, PEM or DER (default: the positional)
+  --issuer <file>           verify-signature: the AC issuer's certificate
+  --allow-algorithm-mismatch  verify-signature: do not require the outer and
+                            inner signature algorithms to be equal
+  --format, -f <text|json>  Report format (json under --json)
+`;
+
 const OCSP_USAGE = `\
 pkinative ocsp — Online Certificate Status Protocol (RFC 6960), offline
 
@@ -413,6 +436,7 @@ Usage:
                          [--nonce <hex>|random] [-o req.der]
   pkinative ocsp cert-id --cert <file> --issuer <ca> [--hash SHA-1|SHA-256]
   pkinative ocsp inspect [<response>]
+  pkinative ocsp inspect-request [<request>]
   pkinative ocsp verify-signature [<response>] [--responder <cert>]
   pkinative ocsp check [<response>] --cert <file> --issuer <ca>
                        [--responder <cert>] [--nonce <hex>] [--at <instant>]
@@ -434,6 +458,11 @@ request:
 
 inspect / verify-signature / check:
   --input, -i <file>        The response, DER (default: the positional)
+  --format, -f <text|json>  Report format (json under --json)
+
+inspect-request:
+  --input, -i <file>        The request, PEM or DER (default: the positional);
+                            a request signature is shown, never verified
   --format, -f <text|json>  Report format (json under --json)
 
 verify-signature / check:
@@ -534,6 +563,7 @@ Usage:
   pkinative tsp request --data <file> | --digest <hex> [--hash SHA-256]
                         [--nonce <n>|random] [--policy <oid>] [-o req.tsq]
   pkinative tsp inspect [<file>] [--as response|token|tstinfo]
+  pkinative tsp inspect-request [<tsq>]
   pkinative tsp verify --response <tsr> | --token <tst> --trust <roots>
                        (--request <tsq> | --data <file> | --digest <hex>)
 
@@ -553,6 +583,9 @@ request:
 inspect:
   --input, -i <file>        The object (default: the positional)
   --as <response|token|tstinfo>   Skip the detection
+
+inspect-request:
+  --input, -i <file>        The TimeStampReq, DER (default: the positional)
 
 verify (exit 1, E_VERIFY_FAILED, unless the time-stamp verifies):
   --response <file>         A TimeStampResp (or the positional)
@@ -584,7 +617,8 @@ Options:
   --input, -i <file>        The key, PEM or DER (default: the positional)
   --key-type <type>         check: type of an encrypted key: ec-p256,
                             ec-p384, ec-p521, ed25519, ed448, rsa, rsa-pss
-  --hash <SHA-256|SHA-384|SHA-512>  check: the digest the key will sign with
+  --hash <alg>              check: the digest the key will sign with: SHA-1
+                            (only with --allow-sha1), SHA-256, SHA-384, SHA-512
   --rsa-scheme <pkcs1|pss>  check: REQUIRED for an RSA key
   --salt-length <n>         check: RSA-PSS salt length
   --password-file <file>    check: the password, first line of the file
@@ -603,9 +637,11 @@ Usage:
   pkinative p12 open [<file>] [--certs-out <bundle.pem>] [--rsa-scheme ...]
 
 inspect needs no password; the others read it from --password-file,
---password-stdin or PKINATIVE_PASSWORD. The legacy RC2 / 3DES ciphers and the
-RFC 7292 Appendix B MAC are refused by doctrine (E_SECURITY); convert once
-with OpenSSL 3.4 or later:
+--password-stdin or PKINATIVE_PASSWORD. The legacy RC2 / 3DES ciphers are
+refused by doctrine (E_SECURITY). An RFC 7292 Appendix B MAC is never checked:
+verify-mac refuses it (E_SECURITY), open reports unverified integrity
+(E_VERIFY_FAILED, lifted by --allow-unverified-integrity), bags ignores it.
+Convert once with OpenSSL 3.4 or later:
   openssl pkcs12 -in legacy.p12 -legacy -aes256 -out bundle.pem
   openssl pkcs12 -export -in bundle.pem -pbmac1_pbkdf2 -out modern.p12
 (then delete bundle.pem). A wrong password is E_PASSWORD; a file without a
@@ -623,8 +659,11 @@ Options:
   --format, -f <text|json>  Report format (json under --json)
 
 verify-mac exits 1: E_PASSWORD when the MAC does not match (a wrong password
-or an altered file), E_VERIFY_FAILED when the file carries no MAC; open exits 1
-(E_PASSWORD on a MAC mismatch) unless everything opened.
+or an altered file), E_VERIFY_FAILED when the file carries no MAC.
+
+open exits 1 unless everything opened (E_PASSWORD on a MAC mismatch, E_SECURITY
+for a legacy cipher, E_VERIFY_FAILED when the MAC cannot be checked), and exits
+2 (E_USAGE) for an RSA key without --rsa-scheme; the report is printed first.
 `;
 
 const DOCTOR_USAGE = `\
@@ -709,6 +748,7 @@ export const COMMAND_USAGE: Readonly<Record<string, string>> = {
     p12: P12_USAGE,
     cms: CMS_USAGE,
     tsp: TSP_USAGE,
+    acert: ACERT_USAGE,
     crl: CRL_USAGE,
     ocsp: OCSP_USAGE,
     chain: CHAIN_USAGE,

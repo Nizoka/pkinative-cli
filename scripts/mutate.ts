@@ -80,6 +80,7 @@ const VITEST = join(REPO_ROOT, 'node_modules', 'vitest', 'vitest.mjs');
  */
 export const DEFAULT_TARGETS: ReadonlyArray<{ readonly file: string; readonly sample?: number }> = [
     { file: 'src/cli.ts' },
+    { file: 'src/commands/acert.ts' },
     { file: 'src/commands/asn1-spec.ts' },
     { file: 'src/commands/asn1.ts' },
     { file: 'src/commands/cert.ts' },

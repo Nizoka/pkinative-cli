@@ -13,7 +13,7 @@ Acknowledgement within 48 hours; a fix for a critical issue is the priority of t
 
 | Version | Supported |
 |---|---|
-| 1.0.x | ✅ Supported: security fixes land on the latest 1.x minor |
+| 1.1.x | ✅ Supported: security fixes land on the latest 1.x minor |
 | < 1.0 | ❌ Not supported (never published) |
 
 The 1.x line is supported for as long as the engine's 1.x line is (pkinative ADR 0017); dropping a line is announced one minor release ahead in CHANGELOG.md, and only the latest minor of a line receives fixes.
@@ -59,7 +59,7 @@ a configuration file planted in a cloned repository must never change what a com
 
 ### Refusals inherited from the engine
 
-The CLI never lifts what pkinative refuses by doctrine: no SHA-1 signature made or accepted without `--allow-sha1`; no RC2/3DES PKCS#12 and no RFC 7292 Appendix B MAC (`E_SECURITY`, with the two-step OpenSSL conversion as `remedy`, no flag lifts it);
+The CLI never lifts what pkinative refuses by doctrine: no SHA-1 signature made or accepted without `--allow-sha1`; no RC2/3DES PKCS#12 (`E_SECURITY`, with the two-step OpenSSL conversion as `remedy`, no flag lifts it) and no RFC 7292 Appendix B MAC check (`p12 verify-mac`: `E_SECURITY`; `p12 open`: unverified integrity, `E_VERIFY_FAILED`, lifted only by `--allow-unverified-integrity`);
 no default RSA signature scheme (`--rsa-scheme` is required); no key generation; no PKCS#8 or PKCS#12 writer. A created certificate, request or SignedData is verified before it is written, so a key that does not belong to its certificate is refused.
 
 ### Code safety
@@ -69,7 +69,7 @@ Coverage is 100 % on statements, branches, functions and lines; a seeded fuzz su
 
 ### Node.js floor
 
-`engines.node` is `^22.22.2 || ^24.14.1 || >=25.8.2`, the first releases that fix CVE-2026-21713 (a variable-time comparison of PKCS#12 MACs in Web Crypto). `pkinative doctor` reports a runtime below it.
+`engines.node` is `^22.22.2 || ^24.14.1 || ^25.8.2 || >=26.0.0`, the first releases that fix CVE-2026-21713 (a variable-time comparison of PKCS#12 MACs in Web Crypto). `pkinative doctor` reports a runtime below it.
 
 ## Release integrity
 
@@ -85,13 +85,13 @@ Every action is pinned by commit SHA, every job starts with harden-runner, check
 To verify a release, fetch the exact tarball, compare it with the registry and the Release, then check its signatures and provenance:
 
 ```sh
-npm pack pkinative-cli@1.0.0                       # writes pkinative-cli-1.0.0.tgz, checked against dist.integrity
-sha256sum pkinative-cli-1.0.0.tgz                  # equals the .tgz attached to the GitHub Release v1.0.0
-gh attestation verify pkinative-cli-1.0.0.tgz --repo Nizoka/pkinative-cli
-mkdir verify && cd verify && npm init -y && npm install pkinative-cli@1.0.0 --ignore-scripts && npm audit signatures
+npm pack pkinative-cli@1.1.0                       # writes pkinative-cli-1.1.0.tgz, checked against dist.integrity
+sha256sum pkinative-cli-1.1.0.tgz                  # equals the .tgz attached to the GitHub Release v1.0.0
+gh attestation verify pkinative-cli-1.1.0.tgz --repo Nizoka/pkinative-cli
+mkdir verify && cd verify && npm init -y && npm install pkinative-cli@1.1.0 --ignore-scripts && npm audit signatures
 ```
 
-`npm audit signatures` checks the packages of the project it runs in, so it runs in a project that installed the CLI, never after a global install. Offline, `gh attestation verify pkinative-cli-1.0.0.tgz --bundle pkinative-cli-1.0.0.sigstore.json --repo Nizoka/pkinative-cli` checks the bundle attached to the Release.
+`npm audit signatures` checks the packages of the project it runs in, so it runs in a project that installed the CLI, never after a global install. Offline, `gh attestation verify pkinative-cli-1.1.0.tgz --bundle pkinative-cli-1.1.0.sigstore.json --repo Nizoka/pkinative-cli` checks the bundle attached to the Release.
 
 ## Disclosure
 

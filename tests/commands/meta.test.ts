@@ -6,7 +6,7 @@ import { COMMANDS } from '../../src/commands/registry.js';
 import { parseVersion, satisfies } from '../../src/utils/engines.js';
 import { cli, envelope } from '../helpers/io.js';
 
-const ALL_OK = { node: '24.14.1', engine: '1.0.0', canVerify: true, canSign: true, canDecrypt: true };
+const ALL_OK = { node: '24.14.1', engine: '1.1.0', canVerify: true, canSign: true, canDecrypt: true };
 
 describe('version ranges', () => {
     it('evaluates ^, >= and exact clauses', () => {
@@ -81,7 +81,7 @@ describe('explain', () => {
 
     it('lists codes, by family', async () => {
         const all = JSON.parse((await cli(['explain', '--list', '--json'])).stdout).codes;
-        expect(all).toHaveLength(13 + 57 + 43 + 97);
+        expect(all).toHaveLength(13 + 58 + 43 + 111);
         expect(JSON.parse((await cli(['explain', '--list', '--kind', 'reason', '--json', '--summary'])).stdout).codes).toHaveLength(43);
         expect((await cli(['explain', '--list', '--kind', 'cli'])).stdout.split('\n')[0]).toMatch(/^E_USAGE +cli$/);
     });
@@ -153,7 +153,7 @@ describe('schema', () => {
         expect(oidName.operands).toEqual({ max: null });
         expect(manifest.commands.find((c: { name: string }) => c.name === 'fingerprint')).toMatchObject({ operands: { max: 1, for: ['input'] }, outputs: ['report'], report: true });
         const errors = JSON.parse((await cli(['schema', 'errors'])).stdout);
-        expect(errors.pkiToCli).toHaveLength(57);
+        expect(errors.pkiToCli).toHaveLength(58);
         expect(JSON.parse((await cli(['schema', 'limits', '--max-depth', '7'])).stdout).limits.find((l: { limit: string }) => l.limit === 'maxDepth').value).toBe(7);
         const config = JSON.parse((await cli(['schema', 'config'])).stdout);
         expect(config.properties).toHaveProperty('pretty');

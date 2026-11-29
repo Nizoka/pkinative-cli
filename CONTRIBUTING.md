@@ -6,7 +6,7 @@ Thank you for helping. pkinative-cli is a thin front end: a change in PKI behavi
 
 ### Requirements
 
-- Node.js `^22.22.2 || ^24.14.1 || >=25.8.2` (`.nvmrc` says 22; `.npmrc` sets `engine-strict`, so an older Node refuses the install).
+- Node.js `^22.22.2 || ^24.14.1 || ^25.8.2 || >=26.0.0` (`.nvmrc` says 22; `.npmrc` sets `engine-strict`, so an older Node refuses the install).
 - npm 10. Nothing else: `npm ci` installs the whole toolchain, and `ignore-scripts` keeps every lifecycle script off.
 - OpenSSL 3 for the interoperability suite (optional locally, required in CI).
 

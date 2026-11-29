@@ -85,7 +85,7 @@ An encrypted key reveals its type only once decrypted, and pkinative decrypts in
 |---|---|---|---|
 | `E_USAGE` | 2 | 3 | A flag, argument or option value is missing or invalid (exit 2). |
 | `E_INPUT` | 1 | 5 | A value you supplied is not acceptable: a spec document, a label, a range, a key that does not match. |
-| `E_PARSE` | 1 | 35 | The bytes are not the DER, PEM or JSON structure they claim to be. |
+| `E_PARSE` | 1 | 36 | The bytes are not the DER, PEM or JSON structure they claim to be. |
 | `E_IO` | 1 | 0 | A filesystem or stream failure, including a refused overwrite. |
 | `E_SECURITY` | 1 | 3 | A security policy refused the input: SHA-1 without --allow-sha1, PBES1, a legacy PKCS#12 MAC. |
 | `E_LIMIT` | 1 | 1 | A named bound was exceeded: one of the 22 pkinative limits, or --max-content-size. |
@@ -196,14 +196,17 @@ The 177 type exports are reached through the inputs and reports of these calls; 
 | `matchDnsName` | function | `cert match-name` |
 | `openPkcs12` | function | `cert create`, `cert encode`, `cms sign`, `csr create`, `p12 open` |
 | `openSafeContents` | function | `p12 bags` |
+| `parseAttributeCertificate` | function | `acert inspect`, `acert verify-signature` |
 | `parseCertificate` | function | *, `cert inspect` |
 | `parseCertificateList` | function | `crl check`, `crl inspect` |
 | `parseCertificationRequest` | function | `cert create`, `csr create`, `csr inspect`, `fingerprint` |
 | `parseEncryptedPrivateKeyInfo` | function | `key inspect` |
+| `parseOcspRequest` | function | `ocsp inspect-request` |
 | `parseOcspResponse` | function | `ocsp check`, `ocsp inspect`, `ocsp verify-signature` |
 | `parsePkcs12` | function | `p12 bags`, `p12 inspect`, `p12 verify-mac` |
 | `parsePrivateKeyInfo` | function | `cert create`, `key inspect` |
 | `parseSignedData` | function | `cms add-attribute`, `cms add-timestamp`, `cms inspect`, `cms sign`, `cms verify-signer` |
+| `parseTimeStampRequest` | function | `tsp inspect-request` |
 | `parseTimeStampResponse` | function | `cms add-timestamp`, `tsp inspect` |
 | `parseTimeStampToken` | function | `tsp inspect` |
 | `parseTstInfo` | function | `tsp inspect` |
@@ -220,6 +223,7 @@ The 177 type exports are reached through the inputs and reports of these calls; 
 | `readTime` | function | `asn1 decode` |
 | `shake256` | function | `fingerprint` |
 | `validateCertificatePath` | function | `chain validate` |
+| `verifyAttributeCertificateSignature` | function | `acert verify-signature` |
 | `verifyCertificateChain` | function | `chain verify` |
 | `verifyCertificateSignature` | function | `cert create`, `cert verify-signature`, `chain validate`, `ocsp check` |
 | `verifyCertificationRequest` | function | `csr create`, `csr verify` |
