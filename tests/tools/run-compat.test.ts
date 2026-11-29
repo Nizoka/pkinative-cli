@@ -18,7 +18,7 @@ const allow = parseAllowList(readFileSync(path as string, 'utf8'));
 describe('the allow-list of the previous release', () => {
     it('exists, names a tag older than the version under development, and is the newest of the directory', () => {
         expect(path).not.toBeNull();
-        expect(path).toMatch(new RegExp(`allow-${allow.tag.slice(1).replace(/\./g, '\\.')}\\.json$`));
+        expect(path?.endsWith(`allow-${allow.tag.slice(1)}.json`), String(path)).toBe(true);
         const current = (JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as { version: string }).version.split('.').map(Number);
         const previous = allow.tag.slice(1).split('.').map(Number);
         const cmp = previous.map((n, i) => n - (current[i] ?? 0)).find((d) => d !== 0) ?? 0;

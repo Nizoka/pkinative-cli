@@ -61,8 +61,9 @@ export function checkAssets(input: AssetsInputs): string[] {
     if (gif === undefined || Buffer.from(gif).toString('latin1', 0, 6) !== 'GIF89a') out.push(`${demo.gif} is missing or not a GIF89a: run npm run build && npm run demo:gif`);
     else if (gif.length > demo.budget) out.push(`${demo.gif} is ${String(gif.length)} bytes, over its ${String(demo.budget)}-byte budget`);
     if (input.file(demo.png) === undefined || pngSize(input.file(demo.png) ?? new Uint8Array()) === undefined) out.push(`${demo.png} is missing or not a PNG: run npm run demo:gif`);
-    const img = new RegExp(`<img src="${demo.gif.replace(/[.]/g, '\\.')}"[^>]*\\balt="([^"]+)"`).exec(input.readme);
-    if (img === null) out.push(`README.md does not show ${demo.gif} with a text alternative (alt)`);
+    // The path is compared as a string, never spliced into a pattern.
+    const shown = [...input.readme.matchAll(/<img\b[^>]*>/g)].some(([tag]) => tag.startsWith(`<img src="${demo.gif}"`) && /\balt="[^"]+"/.test(tag));
+    if (!shown) out.push(`README.md does not show ${demo.gif} with a text alternative (alt)`);
 
     if (!input.citation.includes(`website: "${SITE}"`)) out.push(`CITATION.cff does not give the website ${SITE}`);
     if (!input.citation.includes(`email: "${HELLO}"`)) out.push(`CITATION.cff does not give the address ${HELLO}`);

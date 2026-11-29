@@ -17,8 +17,13 @@ TARGETS="argv config input projection wire"
 
 # --ignore-scripts, the same rule as every runner and every contributor
 # machine (.npmrc): no dependency's lifecycle script runs while building a
-# fuzzing image either.
-npm ci --ignore-scripts
+# fuzzing image either. The flag after it lifts the `engine-strict=true` of
+# .npmrc for this one install: the OSS-Fuzz JavaScript base image ships
+# Node.js 20, below the floor in `engines`, and it is that Node.js that runs
+# Jazzer.js. Nothing here is shipped: the install only feeds esbuild and tsx,
+# the bundles target node20 (below), and the floor still holds every runner,
+# contributor and user install.
+npm ci --ignore-scripts --engine-strict=false
 
 entries=""
 for target in $TARGETS; do entries="${entries}\"fuzz/${target}.ts\","; done

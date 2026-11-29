@@ -16,7 +16,7 @@
 //   npx tsx scripts/fixtures/make-acert.ts [dir]
 
 import { createPrivateKey, sign } from 'node:crypto';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const DIR = process.argv[2] ?? 'tests/fixtures/pki';
@@ -98,10 +98,18 @@ const profile = build(0x02, [role, role]);
 const pem = `-----BEGIN ATTRIBUTE CERTIFICATE-----\n${Buffer.from(der).toString('base64').replace(/.{64}/g, '$&\n').replace(/\n?$/, '\n')}-----END ATTRIBUTE CERTIFICATE-----\n`;
 for (const [name, bytes] of [['acert.der', der], ['acert.pem', Buffer.from(pem, 'latin1')], ['acert-profile.der', profile]] as const) {
     const path = join(DIR, name);
-    if (existsSync(path) && !Buffer.from(readFileSync(path)).equals(Buffer.from(bytes))) {
+    // Created exclusively ('wx'), never checked then written: a file that appears
+    // in between makes the write fail instead of being overwritten.
+    let existing: Buffer | undefined;
+    try {
+        existing = readFileSync(path);
+    } catch {
+        existing = undefined;
+    }
+    if (existing === undefined) writeFileSync(path, bytes, { flag: 'wx' });
+    else if (!existing.equals(Buffer.from(bytes))) {
         process.stderr.write(`make-acert: ${path} exists with other bytes; fixtures are never regenerated in place\n`);
         process.exit(1);
     }
-    writeFileSync(path, bytes);
 }
 process.stdout.write(`wrote ${DIR}/acert.der (${der.length} bytes), acert.pem and acert-profile.der (${profile.length} bytes)\n`);

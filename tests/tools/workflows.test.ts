@@ -612,6 +612,12 @@ describe('fuzz.yml and .clusterfuzzlite/', () => {
         const build = readText('.clusterfuzzlite', 'build.sh');
         expect(build).toContain('npm ci --ignore-scripts');
         expect(build).toContain('(cd .clusterfuzzlite/engine && npm ci --ignore-scripts)');
+        // The base image ships Node.js 20, below `engines`: the strict engine check of .npmrc is lifted
+        // for the image's own install, and nowhere else (no workflow, no other script).
+        expect(build.match(/--engine-strict=false/g)).toHaveLength(1);
+        expect(build).toMatch(/^npm ci --ignore-scripts --engine-strict=false$/m);
+        expect(build).toContain("target: 'node20'");
+        for (const f of readdirSync(WORKFLOWS)) expect(readWorkflow(f), f).not.toContain('engine-strict=false');
     });
 });
 
