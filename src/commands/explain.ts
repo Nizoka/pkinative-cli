@@ -1,6 +1,6 @@
 // `pkinative explain <code>` — every code the CLI can show, explained offline:
-// pkinative's 57 PKI_* errors, 43 PKI_REASON_* reasons and 97 PKI_DIAG_*
-// diagnostics (the registries of the pinned v1.0.0 tag, vendored under
+// pkinative's 58 PKI_* errors, 43 PKI_REASON_* reasons and 111 PKI_DIAG_*
+// diagnostics (the registries of the pinned v1.1.0 tag, vendored under
 // docs/data/pkinative/), and the CLI's own E_* classes.
 
 import diagnosticsRegistry from '../../docs/data/pkinative/diagnostics.json' with { type: 'json' };
@@ -18,13 +18,13 @@ export const CLI_CODE_MEANING: Readonly<Record<ErrorCodeValue, string>> = {
     [ErrorCode.INPUT]: 'A value you supplied is not acceptable: a spec document, a label, a range, a key that does not match.',
     [ErrorCode.PARSE]: 'The bytes are not the DER, PEM or JSON structure they claim to be.',
     [ErrorCode.IO]: 'A filesystem or stream failure, including a refused overwrite.',
-    [ErrorCode.SECURITY]: 'A security policy refused the input: SHA-1 without --allow-sha1, PBES1, a legacy PKCS#12 cipher, an RFC 7292 Appendix B MAC under p12 verify-mac.',
+    [ErrorCode.SECURITY]: 'A security policy refused the input: a SHA-1 signature read without --allow-sha1, PBES1, a legacy PKCS#12 cipher, an RFC 7292 Appendix B MAC under p12 verify-mac. (Asking to produce SHA-1 without the flag is E_USAGE.)',
     [ErrorCode.LIMIT]: 'A named bound was exceeded: one of the 22 pkinative limits, or --max-content-size.',
     [ErrorCode.UNSUPPORTED]: 'The runtime or pkinative does not support the algorithm, key or structure.',
     [ErrorCode.CRYPTO]: 'Web Crypto could not run the operation the input requires.',
     [ErrorCode.PASSWORD]: 'A password is wrong, or a MAC does not match it.',
     [ErrorCode.NOT_FOUND]: 'A named item does not exist: an extension, a PEM block, a signer, a code.',
-    [ErrorCode.VERIFY_FAILED]: 'A signature, chain, request, time-stamp or MAC verdict is negative; the report says why.',
+    [ErrorCode.VERIFY_FAILED]: 'A signature, chain, request, time-stamp or MAC verdict is negative or could not be established; the reasons of the report, when it has them, say why. PKI_REASON_SIGNATURE_NOT_CHECKED means this host cannot verify the algorithm, not that the signature is bad.',
     [ErrorCode.CHECK_FAILED]: 'A check returned reasons (revocation, OCSP, name, purpose) or --strict escalated a warning.',
     [ErrorCode.RUNTIME]: 'Anything else (exit 1); PKINATIVE_DEBUG=1 prints the stack.',
 };

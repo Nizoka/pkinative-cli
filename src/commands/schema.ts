@@ -310,7 +310,7 @@ export interface Subject {
 
 export const SUBJECTS: readonly Subject[] = [
     { name: 'manifest', kind: 'document', summary: 'Commands, flags, exit codes, error classes, wire form', build: () => manifest() },
-    { name: 'errors', kind: 'document', summary: 'E_* classes and the 57 PKI_* → E_* mappings with remedies', build: () => errorsCatalogue() },
+    { name: 'errors', kind: 'document', summary: `E_* classes and the ${Object.keys(PKI_TO_CLI).length} PKI_* → E_* mappings with remedies`, build: () => errorsCatalogue() },
     { name: 'limits', kind: 'document', summary: 'The 22 limits: flag, kind, effective value', build: (ctx) => ({ limits: LIMIT_FLAGS.map((l) => ({ limit: l.key, flag: `--${l.flag}`, kind: l.kind, value: effectiveLimits(ctx.opts.limits)[l.key] })) }) },
     { name: 'status', kind: 'schema', summary: 'The --json success envelope', build: () => statusSchema() },
     { name: 'error', kind: 'schema', summary: 'The --json failure envelope', build: () => errorSchema() },

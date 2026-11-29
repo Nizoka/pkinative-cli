@@ -8,6 +8,7 @@ The CLI is offline: it never fetches a CRL, an OCSP answer, a time-stamp or an i
 
 - [README](https://github.com/Nizoka/pkinative-cli/blob/main/README.md): commands, global options, what the CLI will not do
 - [Agent contract](https://github.com/Nizoka/pkinative-cli/blob/main/docs/AGENT_CONTRACT.md): envelopes, error classes, token-economy flags
+- [Command surface](https://github.com/Nizoka/pkinative-cli/blob/main/docs/assets/surface.json): every command, invocation, flag and flag default of the release as one JSON file
 - [AGENTS.md](https://github.com/Nizoka/pkinative-cli/blob/main/AGENTS.md): rules for agents working on the repository
 
 ## Reference

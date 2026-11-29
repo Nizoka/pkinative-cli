@@ -23,7 +23,7 @@ import { getChoiceFlag, getStringFlag, getStringFlagAll, hasFlag } from '../util
 import { CliError, ErrorCode, usageError } from '../utils/error.js';
 import { emitArtifact, emitReport } from '../utils/output.js';
 import { guard, guardAsync, isPkiCode, mapPkiError } from '../utils/pkierr.js';
-import { LABELS, readContentBytes, readPkiBundle, readPkiBytes } from '../utils/pki-input.js';
+import { LABELS, readContentBytes, readPkiBundle, readPkiBytes, readPkiObject } from '../utils/pki-input.js';
 import { dn, generalName, oidName, renderVerdict } from '../utils/render.js';
 import { formatInstant, parseInstant } from '../utils/time.js';
 import { fromHex, toHex } from '../utils/wire.js';
@@ -148,7 +148,8 @@ export function renderTimeStampRequest(req: TimeStampRequest): string {
 }
 
 async function inspectRequest(ctx: Ctx): Promise<void> {
-    const der = await readPkiBytes(ctx, getStringFlag(ctx.args.flags, 'input') ?? ctx.args.positionals[0], 'time-stamp request');
+    // PEM or DER: `tsp request --encoding pem` writes a PEM request, and this reads it back (audit D-08).
+    const { der } = await readPkiObject(ctx, getStringFlag(ctx.args.flags, 'input') ?? ctx.args.positionals[0], 'time-stamp request', LABELS.any);
     const req = guard('Cannot read the time-stamp request', () => parseTimeStampRequest(der, parseOptions(ctx)));
     emitReport(ctx, req, () => renderTimeStampRequest(req), () => ({
         hashAlgorithm: req.messageImprint.hashAlgorithm.oid,
@@ -174,7 +175,7 @@ async function verify(ctx: Ctx): Promise<void> {
     if (trustPaths.length === 0) throw usageError('tsp verify needs --trust <file> (repeatable): the trust anchors.');
     const bytes = await readPkiBytes(ctx, tokenPath ?? responsePath, 'time-stamp');
     const requestPath = getStringFlag(ctx.args.flags, 'request');
-    const requestDer = requestPath === undefined ? undefined : await readPkiBytes(ctx, requestPath, 'time-stamp request');
+    const requestDer = requestPath === undefined ? undefined : (await readPkiObject(ctx, requestPath, 'time-stamp request', LABELS.any)).der;
     const { data, digest } = await imprint(ctx, undefined);
     // A token verified without what it stamps proves only that some hash existed at some time.
     if (requestDer === undefined && data === undefined && digest === undefined) {

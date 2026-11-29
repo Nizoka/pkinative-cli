@@ -12,8 +12,8 @@ import {
 } from '../core-bridge/index.js';
 import { parseOptions, type Ctx } from '../context.js';
 import { getStringFlag, hasFlag } from '../utils/args.js';
-import { CliError, ErrorCode, usageError } from '../utils/error.js';
-import { emitReport } from '../utils/output.js';
+import { usageError } from '../utils/error.js';
+import { emitReport, signatureFailure } from '../utils/output.js';
 import { guard, guardAsync } from '../utils/pkierr.js';
 import { LABELS, readPkiObject } from '../utils/pki-input.js';
 import { dn, generalName, oidName, renderVerdict } from '../utils/render.js';
@@ -22,7 +22,9 @@ import { readCertificate } from './cert.js';
 
 async function readAttributeCertificate(ctx: Ctx): Promise<AttributeCertificate> {
     const obj = await readPkiObject(ctx, getStringFlag(ctx.args.flags, 'input') ?? ctx.args.positionals[0], 'attribute certificate', LABELS.attributeCertificate);
-    return guard('Cannot read the attribute certificate', () => parseAttributeCertificate(obj.der, parseOptions(ctx)));
+    // A public-key certificate given here fails on its version: the remedy names the command that reads it (audit D-05).
+    return guard('Cannot read the attribute certificate', () => parseAttributeCertificate(obj.der, parseOptions(ctx)),
+        { PKI_X509_VERSION_INVALID: 'an X.509 public-key certificate is read by: pkinative cert inspect <file>' });
 }
 
 const names = (list: readonly GeneralName[] | undefined): string => (list === undefined || list.length === 0 ? '(none)' : list.map(generalName).join(', '));
@@ -79,7 +81,7 @@ async function verifySignature(ctx: Ctx): Promise<void> {
     const options = { requireAlgorithmMatch: !hasFlag(ctx.args.flags, 'allow-algorithm-mismatch'), allowSha1: ctx.opts.allowSha1 };
     const valid = await guardAsync('Cannot verify the attribute certificate', () => verifyAttributeCertificateSignature(ac, issuer, options));
     emitReport(ctx, { valid }, () => renderVerdict(ctx.color, valid, 'attribute certificate signature', []));
-    if (!valid) throw new CliError('The attribute certificate signature does not verify against --issuer.', 1, ErrorCode.VERIFY_FAILED);
+    if (!valid) throw signatureFailure(ctx, 'The attribute certificate signature does not verify against --issuer.');
 }
 
 export async function acert(ctx: Ctx): Promise<void> {

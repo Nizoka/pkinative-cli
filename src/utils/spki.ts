@@ -25,6 +25,8 @@ export interface PublicKey {
     readonly from: 'certificate' | 'csr' | 'spki';
     /** The signing key type, when Web Crypto can sign with such a key. */
     readonly type: KeyType | undefined;
+    /** The algorithm OID of the key: it names a key no `type` describes (ML-DSA, SLH-DSA, ML-KEM). */
+    readonly algorithm: string;
 }
 
 const ALGORITHMS: Readonly<Record<string, KeyKind>> = {
@@ -42,21 +44,22 @@ const CURVES: Readonly<Record<string, EcCurve>> = {
 };
 
 /** Decode an SPKI: its key bits and, when Web Crypto can sign with it, its type. */
-export function readSpki(ctx: Ctx, der: Uint8Array): { bits: Uint8Array; type: KeyType | undefined } {
+export function readSpki(ctx: Ctx, der: Uint8Array): { bits: Uint8Array; type: KeyType | undefined; algorithm: string } {
     const opts = parseOptions(ctx);
     return guard('Cannot read the public key', () => {
         const node = decodeAsn1(der, opts);
-        const [algorithm, bitString] = node.children;
-        const oidNode = algorithm?.children[0];
+        const [algorithmNode, bitString] = node.children;
+        const oidNode = algorithmNode?.children[0];
         if (node.children.length !== 2 || bitString === undefined || oidNode === undefined) {
             throw new CliError('Cannot read the public key: not a SubjectPublicKeyInfo (SEQUENCE { algorithm, subjectPublicKey }).', 1, ErrorCode.PARSE);
         }
         const bits = readBitString(bitString, opts).bytes;
-        const kind = ALGORITHMS[readObjectIdentifier(oidNode, opts)];
-        if (kind !== 'ec') return { bits, type: kind === undefined ? undefined : { kind } };
-        const params = algorithm?.children[1];
+        const algorithm = readObjectIdentifier(oidNode, opts);
+        const kind = ALGORITHMS[algorithm];
+        if (kind !== 'ec') return { bits, algorithm, type: kind === undefined ? undefined : { kind } };
+        const params = algorithmNode?.children[1];
         const curve = params?.tagNumber === 6 ? CURVES[readObjectIdentifier(params, opts)] : undefined;
-        return { bits, type: curve === undefined ? undefined : { kind, curve } };
+        return { bits, algorithm, type: curve === undefined ? undefined : { kind, curve } };
     });
 }
 

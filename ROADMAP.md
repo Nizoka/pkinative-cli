@@ -27,6 +27,7 @@ pkinative-cli follows its engine. A pkinative minor that adds exports, codes or 
 ## Later, each behind its own ADR
 
 - Anything pkinative adds in its own minors.
+- `doctor` reports which signature algorithms the host verifies (ML-DSA, Ed448), once the engine exposes a per-algorithm probe; today it has `canVerify`, `canSign` and `canDecrypt` only.
 - SLSA Build Level 3: the build and its provenance moved to a trusted reusable builder the project's own workflow cannot influence ([ADR 0005](docs/adr/0005-release-integrity.md) stops at Level 2). The engine moves first (its ADR 0019 defers the same step); the CLI copies its shape in the minor after.
 
 ## Never

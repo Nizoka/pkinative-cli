@@ -2642,7 +2642,7 @@
       },
       {
         "code": "E_SECURITY",
-        "meaning": "A security policy refused the input: SHA-1 without --allow-sha1, PBES1, a legacy PKCS#12 cipher, an RFC 7292 Appendix B MAC under p12 verify-mac."
+        "meaning": "A security policy refused the input: a SHA-1 signature read without --allow-sha1, PBES1, a legacy PKCS#12 cipher, an RFC 7292 Appendix B MAC under p12 verify-mac. (Asking to produce SHA-1 without the flag is E_USAGE.)"
       },
       {
         "code": "E_LIMIT",
@@ -2666,7 +2666,7 @@
       },
       {
         "code": "E_VERIFY_FAILED",
-        "meaning": "A signature, chain, request, time-stamp or MAC verdict is negative; the report says why."
+        "meaning": "A signature, chain, request, time-stamp or MAC verdict is negative or could not be established; the reasons of the report, when it has them, say why. PKI_REASON_SIGNATURE_NOT_CHECKED means this host cannot verify the algorithm, not that the signature is bad."
       },
       {
         "code": "E_CHECK_FAILED",
@@ -2692,9 +2692,40 @@
       "memberNames": "unchanged (pkinative ADR 0018)"
     },
     "flagDefaults": {
+      "pem decode.encoding": "der",
+      "oid encode.encoding": "hex",
+      "fingerprint.separator": ":",
       "fingerprint.case": "upper",
+      "asn1 decode.encoding": "der",
+      "asn1 encode.encoding": "der",
+      "cert create.encoding": "pem",
+      "cert encode.encoding": "hex",
+      "csr create.encoding": "pem",
+      "chain verify.at": "now",
+      "chain build.at": "now",
+      "chain validate.at": "now",
+      "crl check.at": "now",
+      "crl check.stale-tolerance": "0",
+      "ocsp request.hash": "SHA-1",
+      "ocsp request.encoding": "der",
+      "ocsp cert-id.hash": "SHA-1",
+      "ocsp cert-id.encoding": "hex",
+      "ocsp check.at": "now",
+      "ocsp check.stale-tolerance": "0",
+      "ocsp check.future-tolerance": "60000",
+      "cms sign.content-type": "1.2.840.113549.1.7.1",
       "cms sign.sid": "issuer-serial",
+      "cms sign.signing-time": "now",
+      "cms sign.encoding": "der",
+      "cms verify.at": "now",
+      "cms verify-signer.signer-index": "0",
+      "cms add-attribute.signer-index": "0",
+      "cms add-attribute.encoding": "der",
+      "cms add-timestamp.signer-index": "0",
+      "cms add-timestamp.encoding": "der",
       "tsp request.hash": "SHA-256",
+      "tsp request.encoding": "der",
+      "tsp verify.at": "now",
       "p12 open.hash": "SHA-256"
     },
     "pkinative": "1.1.0",
@@ -2732,7 +2763,7 @@
     },
     {
       "id": "C3",
-      "summary": "A report's `kind` may be one of fifteen post-quantum values; an ML-DSA verdict on a host without the algorithm is `E_UNSUPPORTED` with `PKI_CRYPTO_KEY_UNSUPPORTED`, or the reason `PKI_REASON_SIGNATURE_NOT_CHECKED`."
+      "summary": "A report's `kind` may be one of fifteen new post-quantum values (twelve SLH-DSA sets and three ML-KEM sizes, beside the three ML-DSA ones); on a host without ML-DSA, `verify-signature` and `chain validate` answer `E_UNSUPPORTED` with `PKI_CRYPTO_KEY_UNSUPPORTED`, and `chain verify` answers `E_VERIFY_FAILED` with the reason `PKI_REASON_SIGNATURE_NOT_CHECKED`."
     },
     {
       "id": "C4",
@@ -2740,7 +2771,7 @@
     },
     {
       "id": "C5",
-      "summary": "The manifest's signing `--hash` value now includes `SHA-1`, and some flags carry a `default` (also `structured.flagDefaults` of the surface file)."
+      "summary": "The manifest's signing `--hash` value now includes `SHA-1`, and every flag whose help states a literal default carries it as `default` (also `structured.flagDefaults` of the surface file)."
     },
     {
       "id": "C6",

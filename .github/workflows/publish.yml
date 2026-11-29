@@ -469,9 +469,10 @@ jobs:
             "pkinative-cli-${VERSION}.toolchain.cdx.json" \
             "pkinative-cli-${VERSION}.sigstore.json" > SHA256SUMS
           sha256sum --check --strict SHA256SUMS
-          # The release must be readable. This run starts from a published
-          # release, so a missing one is a deleted release or a token that
-          # cannot read it — a red run either way, never a green one with
+          # The release must be readable. A run started by a published
+          # release has one, so a missing one is a deleted release or a token
+          # that cannot read it; a manual run on a tag that has no release
+          # has already published to npm. A red run either way, never a green one with
           # nothing attached (pkinative's fix #14). The error of `gh` is
           # shown, not discarded.
           if ! gh release view "v${VERSION}" --repo "${GITHUB_REPOSITORY}" --json tagName --jq .tagName; then

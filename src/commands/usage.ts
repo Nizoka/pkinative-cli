@@ -2,22 +2,27 @@
 // holds each block to the registry: every flag listed here is declared there
 // and vice versa, boolean flags never show a <value>, lines stay ≤ 80 columns.
 
+import { PKI_TO_CLI } from '../utils/pkierr.js';
 import { COMMANDS } from './registry.js';
+
+/** The number of pkinative error codes the CLI maps: quoted in the help, so never typed. */
+const PKI_CODES = Object.keys(PKI_TO_CLI).length;
 
 export const GLOBAL_USAGE = `\
 Global options (any command):
   --json            Agent mode: JSON report on stdout, one JSON envelope on
                     stderr ({ ok, command, ... } or { ok: false, error })
   --pretty          Indent JSON output
-  --fields <a,b.c>  Keep only these dot-paths of a JSON report
-  --summary         Print the command's minimal JSON shape
+  --fields <a,b.c>  With --json: keep only these dot-paths of the report
+  --summary         With --json: the command's minimal report shape
   --quiet,   -q     No notes or diagnostics on stderr (errors still print)
   --no-color        No ANSI colour (also NO_COLOR; FORCE_COLOR forces it)
   --dry-run         Validate everything, write nothing
   --strict          Escalate the first engine warning to E_CHECK_FAILED
   --ber             Accept BER as well as DER (common in CMS)
-  --pem-mode <strict|lax>  PEM reading: RFC 7468 strict (default) or lax
-  --allow-sha1      Accept SHA-1 signatures (legacy material you trust)
+  --pem-mode <strict|lax>  PEM reading, RFC 7468 strict or lax (default strict)
+  --allow-sha1      Accept SHA-1 signatures (legacy material you trust), and
+                    let --hash SHA-1 produce one
   --overwrite       Replace an existing --output file (atomic rename)
   --config <file>   Use this .pkinativerc.json (default: nearest upward);
                     presentation defaults only (json, pretty, quiet,
@@ -35,7 +40,7 @@ Exit codes:
 Environment:
   PKINATIVE_JSON=1      same as --json       PKINATIVE_QUIET=1  --quiet
   PKINATIVE_PASSWORD    password source (never accepted on the command line)
-  PKINATIVE_DEBUG=1     stack traces on stderr
+  PKINATIVE_DEBUG=1     the stack of an unexpected E_RUNTIME on stderr
   NO_COLOR / FORCE_COLOR / TERM=dumb         colour of the text output
 `;
 
@@ -156,8 +161,8 @@ The input is one PEM block or DER object (certificate, request, CRL, ...).
 
 Options:
   --input, -i <file>        The object (default: the positional, or stdin)
-  --alg <SHA-1|SHA-256|SHA-384|SHA-512>   Digest (default SHA-256; SHA-1 for
-                            --key-id, which RFC 5280 §4.2.1.2 specifies)
+  --alg <SHA-1|SHA-256|SHA-384|SHA-512>   Digest (default: SHA-256, or SHA-1
+                            for --key-id, as RFC 5280 §4.2.1.2 specifies)
   --separator <text>        Between bytes (default ":"; "" for none)
   --case <upper|lower>      Hex letter case (default upper)
   --webcrypto               Digest with Web Crypto instead of the pure-TS path
@@ -213,6 +218,8 @@ const SIGNING_USAGE = `\
 Signing key (cert create, cert encode signature-algorithm, csr create,
 cms sign):
   --key <file>              PKCS#8 private key, plain or PBES2-encrypted
+                            (an ML-DSA key is refused, E_UNSUPPORTED:
+                            pkinative verifies ML-DSA, it never signs)
   --p12 <file>              PKCS#12 file holding one key (PBES2 / PBMAC1)
   --key-type <type>         Type of an encrypted key when no certificate or
                             public key tells it: ec-p256, ec-p384, ec-p521,
@@ -268,7 +275,8 @@ encode <structure>: name, name-attribute, validity, spki,
   authority-key-identifier, signature-algorithm (from the signing key)
   Members of each spec: pkinative schema cert-encode-spec ($defs/<structure>)
   --spec <file>             JSON value of the structure ("-" = stdin)
-  --output, -o <file>       Output file      --encoding <pem|der|hex> (hex)
+  --output, -o <file>       Output file (default: stdout)
+  --encoding <pem|der|hex>  Output encoding (default hex)
   --label <LABEL>           PEM label with --encoding pem
 
 decode-extension:
@@ -403,6 +411,7 @@ Options:
   --delta <file>            check: a delta CRL to apply on top
   --at <instant>            check: decision time (default now)
   --stale-tolerance <ms>    check: accept a CRL this long past nextUpdate
+                            (default 0)
   --format, -f <text|json>  Report format (json under --json)
 `;
 
@@ -447,9 +456,10 @@ yours (curl --data-binary @req.der -H 'Content-Type: application/ocsp-request').
 request / cert-id:
   --cert <file>             The certificate (or the positional)
   --issuer <file>           Its issuer
-  --hash <SHA-1|SHA-256>    CertID hash (default SHA-1, as responders expect)
+  --hash <SHA-1|SHA-256>    CertID hash (default SHA-1; responders expect it)
   --output, -o <file>       Output file (default: stdout)
-  --encoding <pem|der|hex>  Output encoding (request: der, cert-id: hex)
+  --encoding <pem|der|hex>  Output encoding: request (default der),
+                            cert-id (default hex)
   --label <LABEL>           PEM label with --encoding pem
 
 request:
@@ -481,7 +491,9 @@ check:
   --require-nonce           Refuse a response without that nonce
   --at <instant>            Decision time (default now)
   --stale-tolerance <ms>    Accept an answer this long past nextUpdate
-  --future-tolerance <ms>   Accept a thisUpdate this far ahead (60000)
+                            (default 0)
+  --future-tolerance <ms>   Accept a thisUpdate this far ahead
+                            (default 60000)
 
 check exits 1 (E_CHECK_FAILED) unless the answer is a clean, signed,
 authorised "good" for this certificate.
@@ -506,7 +518,8 @@ sign (the new signature is verified under --cert before it is written):
   --chain <file>            Certificates to embed (repeatable)
   --crl <file>              CRLs to embed (repeatable)
   --detached                Leave the content out of the SignedData
-  --content-type <oid>      eContentType (default id-data)
+  --content-type <oid>      eContentType (default 1.2.840.113549.1.7.1;
+                            id-data)
   --sid <issuer-serial|ski> Signer identifier form (default issuer-serial)
   --signing-time <instant|now|none>   signingTime attribute (default now)
   --no-signing-certificate  Omit ESS signing-certificate-v2 (RFC 5035)
@@ -577,7 +590,8 @@ request:
   --nonce <n|random>        A nonce (decimal, 0x-hex, or random 63 bits)
   --policy <oid>            Requested TSA policy
   --no-cert-req             Do not ask the TSA to embed its certificate
-  --output, -o <file>       Output file      --encoding <pem|der|hex> (der)
+  --output, -o <file>       Output file (default: stdout)
+  --encoding <pem|der|hex>  Output encoding (default der)
   --label <LABEL>           PEM label with --encoding pem
 
 inspect:
@@ -585,12 +599,13 @@ inspect:
   --as <response|token|tstinfo>   Skip the detection
 
 inspect-request:
-  --input, -i <file>        The TimeStampReq, DER (default: the positional)
+  --input, -i <file>        The request, PEM or DER (default: the positional)
 
 verify (exit 1, E_VERIFY_FAILED, unless the time-stamp verifies):
   --response <file>         A TimeStampResp (or the positional)
   --token <file>            ... or a bare TimeStampToken
-  --request <file>          The request: nonce and imprint must match it
+  --request <file>          The request, PEM or DER: nonce and imprint
+                            must match it
   --data <file>             The time-stamped data
   --digest <hex>            ... or its digest
   --trust <file>            Trust anchors (repeatable, required)
@@ -611,6 +626,8 @@ Usage:
 inspect describes a key (algorithm, curve, attributes, or the PBES2
 parameters of an encrypted key) without a password. check imports it, or
 decrypts it, into a non-extractable Web Crypto key to prove it is usable.
+An ML-DSA key is named by inspect and refused by check (E_UNSUPPORTED):
+pkinative verifies ML-DSA signatures, it never creates one.
 No report ever contains a key byte.
 
 Options:
@@ -708,7 +725,7 @@ Usage:
 
 Subjects:
   manifest    Commands, flags, exit codes, error classes, the wire form
-  errors      E_* classes and the 57 PKI_* to E_* mappings with remedies
+  errors      E_* classes and the ${PKI_CODES} PKI_* to E_* mappings with remedies
   limits      The 22 limits: flag, kind, effective value
   status      JSON Schema of the --json success envelope
   error       JSON Schema of the --json failure envelope

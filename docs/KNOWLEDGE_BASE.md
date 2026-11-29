@@ -92,13 +92,13 @@ Since pkinative 1.1.0, `cert inspect`, `csr inspect` and every report carrying a
 | `E_INPUT` | 1 | 5 | A value you supplied is not acceptable: a spec document, a label, a range, a key that does not match. |
 | `E_PARSE` | 1 | 36 | The bytes are not the DER, PEM or JSON structure they claim to be. |
 | `E_IO` | 1 | 0 | A filesystem or stream failure, including a refused overwrite. |
-| `E_SECURITY` | 1 | 3 | A security policy refused the input: SHA-1 without --allow-sha1, PBES1, a legacy PKCS#12 cipher, an RFC 7292 Appendix B MAC under p12 verify-mac. |
+| `E_SECURITY` | 1 | 3 | A security policy refused the input: a SHA-1 signature read without --allow-sha1, PBES1, a legacy PKCS#12 cipher, an RFC 7292 Appendix B MAC under p12 verify-mac. (Asking to produce SHA-1 without the flag is E_USAGE.) |
 | `E_LIMIT` | 1 | 1 | A named bound was exceeded: one of the 22 pkinative limits, or --max-content-size. |
 | `E_UNSUPPORTED` | 1 | 6 | The runtime or pkinative does not support the algorithm, key or structure. |
 | `E_CRYPTO` | 1 | 1 | Web Crypto could not run the operation the input requires. |
 | `E_PASSWORD` | 1 | 1 | A password is wrong, or a MAC does not match it. |
 | `E_NOT_FOUND` | 1 | 0 | A named item does not exist: an extension, a PEM block, a signer, a code. |
-| `E_VERIFY_FAILED` | 1 | 0 | A signature, chain, request, time-stamp or MAC verdict is negative; the report says why. |
+| `E_VERIFY_FAILED` | 1 | 0 | A signature, chain, request, time-stamp or MAC verdict is negative or could not be established; the reasons of the report, when it has them, say why. PKI_REASON_SIGNATURE_NOT_CHECKED means this host cannot verify the algorithm, not that the signature is bad. |
 | `E_CHECK_FAILED` | 1 | 1 | A check returned reasons (revocation, OCSP, name, purpose) or --strict escalated a warning. |
 | `E_RUNTIME` | 1 | 1 | Anything else (exit 1); PKINATIVE_DEBUG=1 prints the stack. |
 <!-- END GENERATED: error-classes -->

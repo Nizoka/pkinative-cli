@@ -31,6 +31,7 @@ import { parseOptions, type Ctx } from '../context.js';
 import { getChoiceFlag, getIntFlag, getStringFlag } from './args.js';
 import { CliError, ErrorCode, usageError } from './error.js';
 import { LEGACY_PKCS8_REMEDY, guard, guardAsync, mapPkiError, pkcs12Failure } from './pkierr.js';
+import { oidName } from './render.js';
 import { LABELS, readPkiBytes, readPkiObject } from './pki-input.js';
 import { readPassword } from './secrets.js';
 import type { KeyKind, KeyType } from './spki.js';
@@ -101,6 +102,8 @@ export interface LoadedSigner {
 export interface SignerContext {
     /** The public key of the signing key, when the command has it (issuer certificate, --cert, --public-key). */
     readonly hint?: KeyType | undefined;
+    /** The algorithm OID of that public key: it names a key no --key-type describes (ML-DSA), so an encrypted one is refused by name too. */
+    readonly hintAlgorithm?: string | undefined;
     /** stdin already carries another input, so --password-stdin is refused. */
     readonly stdinTaken: boolean;
 }
@@ -112,7 +115,7 @@ export async function loadSigner(ctx: Ctx, sc: SignerContext): Promise<LoadedSig
     if ((keyPath === undefined) === (p12Path === undefined)) throw usageError(`${ctx.command} needs a signing key: --key <pkcs8> or --p12 <file>.`);
     const password = await readPassword(ctx.io, ctx.args, sc.stdinTaken);
     if (p12Path !== undefined) return loadPkcs12(ctx, p12Path, password);
-    const key = await importKeyFile(ctx, keyPath, password, sc.hint);
+    const key = await importKeyFile(ctx, keyPath, password, sc.hint, sc.hintAlgorithm);
     return { signer: key.signer, certificate: undefined, chain: [], publicKey: key.publicKey };
 }
 
@@ -125,29 +128,38 @@ export interface ImportedKey {
 
 const isMlDsa = (kind: string): kind is 'ml-dsa-44' | 'ml-dsa-65' | 'ml-dsa-87' => kind.startsWith('ml-dsa-');
 
-/** Import a PKCS#8 file (plain, or PBES2-encrypted with `password`) into a signing key. */
-export async function importKeyFile(ctx: Ctx, path: string | undefined, password: string | undefined, hint: KeyType | undefined): Promise<ImportedKey> {
+/**
+ * pkinative 1.1.0 names an ML-DSA key but never signs with one (ADR 0026 of the engine): the CLI refuses it by
+ * name, with the code the engine gives the same key, before a scheme or a key type is asked for.
+ */
+function mlDsaRefusal(kind: string): CliError {
+    return new CliError(`An ${kind.toUpperCase()} private key cannot sign: pkinative verifies ML-DSA signatures but does not create them.`, 1, ErrorCode.UNSUPPORTED, { pkiCode: 'PKI_CRYPTO_KEY_UNSUPPORTED' });
+}
+
+/**
+ * Import a PKCS#8 file (plain, or PBES2-encrypted with `password`) into a signing key.
+ * `hintAlgorithm` is the algorithm OID of the matching public key, when the command has one.
+ */
+export async function importKeyFile(ctx: Ctx, path: string | undefined, password: string | undefined, hint: KeyType | undefined, hintAlgorithm?: string): Promise<ImportedKey> {
     const obj = await readPkiObject(ctx, path, 'private key', [...LABELS.privateKey, ...LABELS.encryptedPrivateKey]);
     const encrypted = obj.label === undefined ? isEncryptedPkcs8(ctx, obj.der) : (LABELS.encryptedPrivateKey as readonly string[]).includes(obj.label);
     if (!encrypted) {
         const info = guard('Cannot read the private key', () => parsePrivateKeyInfo(obj.der, parseOptions(ctx)));
         if (info.kind === 'unknown') throw new CliError(`The private key algorithm ${info.algorithm.oid} cannot sign through Web Crypto.`, 1, ErrorCode.UNSUPPORTED);
-        // pkinative 1.1.0 names an ML-DSA key but never signs with one (ADR 0026 of the engine):
-        // refuse it by name, before the RSA branch of signatureAlgorithm() asks for a scheme.
-        if (isMlDsa(info.kind)) {
-            throw new CliError(`An ${info.kind.toUpperCase()} private key cannot sign: pkinative verifies ML-DSA signatures but does not create them.`, 1, ErrorCode.UNSUPPORTED, { pkiCode: 'PKI_CRYPTO_KEY_UNSUPPORTED' });
-        }
+        if (isMlDsa(info.kind)) throw mlDsaRefusal(info.kind);
         const algorithm = signatureAlgorithm(ctx, info.kind, info.curve);
         const signer = await guardAsync('Cannot import the private key', () => importPrivateKey(obj.der, { ...parseOptions(ctx), algorithm }));
         return { signer, encrypted, publicKey: derivePublicKey(obj.der) };
     }
+    // An encrypted key shows nothing of its algorithm; the certificate or public key the command has does.
+    if (hintAlgorithm !== undefined && isMlDsa(oidName(hintAlgorithm))) throw mlDsaRefusal(oidName(hintAlgorithm));
     if (password === undefined) {
         throw usageError('The key is encrypted: give its password.', PASSWORD_REMEDY);
     }
     const typeFlag = getChoiceFlag(ctx.args.flags, 'key-type', KEY_TYPES);
     const type = typeFlag !== undefined ? KEY_TYPE_MAP[typeFlag] : hint;
     if (type === undefined) {
-        throw usageError('An encrypted key needs its type before it can be decrypted: pass --key-type, or the matching certificate or public key.', `--key-type ${KEY_TYPES.join('|')}`);
+        throw usageError('An encrypted key needs its type before it can be decrypted: pass --key-type, or the matching certificate or public key.', `--key-type ${KEY_TYPES.join('|')} (an ML-DSA key has no type: it cannot sign)`);
     }
     const algorithm = signatureAlgorithm(ctx, type.kind, type.curve);
     // A legacy PKCS#8 key needs the PKCS#8 conversion, not the PKCS#12 one (audit B2-05).

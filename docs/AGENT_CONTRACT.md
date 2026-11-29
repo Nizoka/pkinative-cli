@@ -47,7 +47,7 @@ Command-specific success fields (`valid`, `pathLength`, `output`, `bytes` — th
 | `E_INPUT` | 1 | A spec, label or value is unacceptable; a key does not belong to its certificate |
 | `E_PARSE` | 1 | The bytes are not the DER, PEM or JSON they claim to be |
 | `E_IO` | 1 | Filesystem failure, including a refused overwrite (`remedy: --overwrite`) |
-| `E_SECURITY` | 1 | A policy refusal: SHA-1, a legacy PKCS#12 cipher or MAC |
+| `E_SECURITY` | 1 | A policy refusal: SHA-1 read without `--allow-sha1`, a legacy PKCS#12 cipher or MAC (asking to produce SHA-1 without the flag is `E_USAGE`) |
 | `E_LIMIT` | 1 | A bound was exceeded: `detail.limit` names it as `pkinative limits` does (`maxDepth`, `maxInputBytes`, `maxContentSize`; `fixed` for a cap no flag lifts), `detail.flag` and `remedy` name the flag that raises it |
 | `E_UNSUPPORTED` | 1 | Algorithm, key or structure not supported |
 | `E_CRYPTO` | 1 | Web Crypto could not run the operation |
@@ -78,8 +78,8 @@ The CLI adds nothing to an engine result except where it is a CLI view: `key` an
 - Time: `--at <ISO 8601 | epoch ms | now>`, UTC unless zoned. Pin it for reproducible verdicts.
 - Secrets: `PKINATIVE_PASSWORD`, `--password-file` or `--password-stdin` — never a flag value (refused, exit 2).
 - `--dry-run` validates every input and writes nothing.
-- Flag defaults that do not depend on other flags are in the manifest (`"default"` on the flag) and in `docs/assets/surface.json` (`structured.flagDefaults`), the release's whole command surface as one file.
-- Post-quantum: a key `kind` may be `ml-dsa-44|65|87`, `slh-dsa-…` (twelve sets) or `ml-kem-512|768|1024`. An ML-DSA signature is verified where the host verifies it; otherwise `E_UNSUPPORTED` with `pkiCode: "PKI_CRYPTO_KEY_UNSUPPORTED"` (a `verify-signature`) or the reason `PKI_REASON_SIGNATURE_NOT_CHECKED` (a verdict): run on another Node.js line, never conclude the signature is bad. Signing with an ML-DSA key is `E_UNSUPPORTED`.
+- Flag defaults that depend neither on other flags nor on the input are in the manifest (`"default"` on the flag; the help writes them `(default X)`) and in [`docs/assets/surface.json`](https://github.com/Nizoka/pkinative-cli/blob/main/docs/assets/surface.json) (`structured.flagDefaults`), the release's whole command surface as one file. They are the built-in values: the `encoding` and `format` keys of a config file replace them.
+- Post-quantum: a key `kind` may be `ml-dsa-44|65|87`, `slh-dsa-…` (twelve sets) or `ml-kem-512|768|1024`. An ML-DSA signature is verified where the host verifies it; otherwise `E_UNSUPPORTED` with `pkiCode: "PKI_CRYPTO_KEY_UNSUPPORTED"` (a `verify-signature`, `chain validate`) or `E_VERIFY_FAILED` with the reason `PKI_REASON_SIGNATURE_NOT_CHECKED` (`chain verify`): run on another Node.js line, never conclude the signature is bad. Signing with an ML-DSA key is `E_UNSUPPORTED`; an encrypted one is named from the certificate or public key the command has, and without one `E_USAGE` asks for a `--key-type` no ML-DSA key has.
 - `PKINATIVE_DEBUG=1` adds a stack trace to stderr for an unexpected `E_RUNTIME` only: every other class names its cause.
 - `--help` is text for people, whatever `--json` says, and `--version --json` is one JSON object on stdout; neither writes an envelope on stderr. The machine form of every command, flag and operand is `pkinative schema manifest`.
 - Each flag is given once unless the manifest marks it `repeatable`; a subcommand takes at most `operands.max` positional arguments. Anything else is exit 2, so a verdict never depends on argument order.

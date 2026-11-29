@@ -16,7 +16,7 @@ build and validate certification paths; issue certificates and requests; sign CM
 decode and encode ASN.1, PEM and OIDs — offline, with a stable `--json` contract for scripts and AI agents.
 
 - **The whole engine.** 19 commands reach every one of pkinative 1.1.0's 329 exports, and a test proves it ([`docs/data/core-exports.json`](docs/data/core-exports.json)).
-- **Post-quantum aware.** ML-DSA signatures are verified where the host's Web Crypto verifies them (and named, never faked, where it does not); SLH-DSA and ML-KEM keys are reported by kind; an ML-DSA key is refused for signing by name, as the engine does.
+- **Post-quantum aware.** ML-DSA signatures are verified where the host's Web Crypto verifies them (and named, never faked, where it does not); SLH-DSA and ML-KEM public keys are reported by kind; an ML-DSA key is refused for signing by name (an encrypted one from the certificate or public key the command has), as the engine does.
 - **One runtime dependency:** `pkinative`. No network, ever.
 - **Agent-first.** stdout carries the artefact or the report, stderr one JSON envelope with a stable `E_*` class and pkinative's `PKI_*` code verbatim; exit 0/1/2.
 - **Secure by default.** Passwords never on the command line; no `key` or `p12` report prints key material; SHA-1 and lifted bounds only on an explicit command-line flag, legacy PKCS#12 never; a config file sets presentation only.

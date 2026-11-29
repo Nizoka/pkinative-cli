@@ -75,7 +75,8 @@ async function sign(ctx: Ctx): Promise<void> {
     if (contentDigest !== undefined && !detached) throw usageError('--content-digest signs a digest only, so it needs --detached.');
     const certPath = getStringFlag(ctx.args.flags, 'cert');
     const fromFlag = certPath === undefined ? undefined : await readCertificate(ctx, certPath, 'signer certificate');
-    const loaded = await loadSigner(ctx, { hint: fromFlag === undefined ? undefined : readSpki(ctx, fromFlag.subjectPublicKeyInfo.der).type, stdinTaken: false });
+    const signerKey = fromFlag === undefined ? undefined : readSpki(ctx, fromFlag.subjectPublicKeyInfo.der);
+    const loaded = await loadSigner(ctx, { hint: signerKey?.type, hintAlgorithm: signerKey?.algorithm, stdinTaken: false });
     const certificate = fromFlag ?? loaded.certificate;
     if (certificate === undefined) throw usageError('cms sign needs the signer certificate: --cert <file> (or a PKCS#12 that holds it).');
     const extra = [...await readCertificates(ctx, getStringFlagAll(ctx.args.flags, 'chain'), 'chain certificate'), ...loaded.chain];

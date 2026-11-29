@@ -7,6 +7,10 @@
 //   issuer  v2Form, directoryName = "Test Ed25519 Root" (ed25519.crt), signed by ed25519.key.pem
 //   one role attribute (urn:example:role:auditor), noRevAvail; 2026-01-01 .. 2046-01-01
 //
+// A second file, acert-profile.der (1.1.0 audit), is the same certificate with
+// the role attribute given twice and serial 0x4002: RFC 5755 §4.2.7 allows each
+// attribute type once, so a reader reports PKI_DIAG_AC_ATTRIBUTE_DUPLICATE.
+//
 // Ed25519 is deterministic: re-running writes the same bytes. Run ONCE, then
 // pin the files in tests/fixtures/SHA256SUMS and add a PROVENANCE.md row.
 //   npx tsx scripts/fixtures/make-acert.ts [dir]
@@ -71,21 +75,28 @@ const key = createPrivateKey(readFileSync(join(DIR, 'ed25519.key.pem')));
 const directoryNames = (name: Uint8Array): Uint8Array => seq(tlv(0xa4, name));
 const ed25519 = seq(oid('1.3.101.112'));
 
-const tbs = seq(
-    tlv(0x02, Buffer.from([0x01])),                                   // version v2
-    seq(tlv(0xa0, directoryNames(leaf.issuer), leaf.serial)),         // holder: [0] IMPLICIT IssuerSerial
-    tlv(0xa0, directoryNames(root.subject)),                          // issuer: v2Form [0] IMPLICIT V2Form
-    ed25519,                                                          // signature
-    tlv(0x02, Buffer.from([0x40, 0x01])),                             // serialNumber 0x4001
-    seq(tlv(0x18, ascii('20260101000000Z')), tlv(0x18, ascii('20460101000000Z'))),
-    seq(seq(oid('2.5.4.72'), tlv(0x31, seq(tlv(0xa1, tlv(0x86, ascii('urn:example:role:auditor'))))))),
-    seq(seq(oid('2.5.29.56'), tlv(0x04, Buffer.from([0x05, 0x00])))), // noRevAvail, NULL
-);
-const signature = sign(null, tbs, key);
-const der = seq(tbs, ed25519, tlv(0x03, Buffer.from([0x00]), signature));
+const role = seq(oid('2.5.4.72'), tlv(0x31, seq(tlv(0xa1, tlv(0x86, ascii('urn:example:role:auditor'))))));
+
+/** One signed attribute certificate: only the serial number (0x40xx) and the attributes vary. */
+function build(serial: number, attributes: readonly Uint8Array[]): Uint8Array {
+    const tbs = seq(
+        tlv(0x02, Buffer.from([0x01])),                                   // version v2
+        seq(tlv(0xa0, directoryNames(leaf.issuer), leaf.serial)),         // holder: [0] IMPLICIT IssuerSerial
+        tlv(0xa0, directoryNames(root.subject)),                          // issuer: v2Form [0] IMPLICIT V2Form
+        ed25519,                                                          // signature
+        tlv(0x02, Buffer.from([0x40, serial])),                           // serialNumber
+        seq(tlv(0x18, ascii('20260101000000Z')), tlv(0x18, ascii('20460101000000Z'))),
+        seq(...attributes),
+        seq(seq(oid('2.5.29.56'), tlv(0x04, Buffer.from([0x05, 0x00])))), // noRevAvail, NULL
+    );
+    return seq(tbs, ed25519, tlv(0x03, Buffer.from([0x00]), sign(null, tbs, key)));
+}
+
+const der = build(0x01, [role]);
+const profile = build(0x02, [role, role]);
 
 const pem = `-----BEGIN ATTRIBUTE CERTIFICATE-----\n${Buffer.from(der).toString('base64').replace(/.{64}/g, '$&\n').replace(/\n?$/, '\n')}-----END ATTRIBUTE CERTIFICATE-----\n`;
-for (const [name, bytes] of [['acert.der', der], ['acert.pem', Buffer.from(pem, 'latin1')]] as const) {
+for (const [name, bytes] of [['acert.der', der], ['acert.pem', Buffer.from(pem, 'latin1')], ['acert-profile.der', profile]] as const) {
     const path = join(DIR, name);
     if (existsSync(path) && !Buffer.from(readFileSync(path)).equals(Buffer.from(bytes))) {
         process.stderr.write(`make-acert: ${path} exists with other bytes; fixtures are never regenerated in place\n`);
@@ -93,4 +104,4 @@ for (const [name, bytes] of [['acert.der', der], ['acert.pem', Buffer.from(pem, 
     }
     writeFileSync(path, bytes);
 }
-process.stdout.write(`wrote ${DIR}/acert.der (${der.length} bytes) and acert.pem\n`);
+process.stdout.write(`wrote ${DIR}/acert.der (${der.length} bytes), acert.pem and acert-profile.der (${profile.length} bytes)\n`);

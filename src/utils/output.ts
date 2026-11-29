@@ -5,7 +5,7 @@
 
 import { encodePem } from '../core-bridge/index.js';
 import type { Ctx } from '../context.js';
-import { getChoiceFlag, getStringFlag } from './args.js';
+import { getChoiceFlag, getStringFlag, hasFlag } from './args.js';
 import { CliError, ErrorCode, usageError } from './error.js';
 import { writeOutput } from './io.js';
 import { guard, PKI_REMEDY } from './pkierr.js';
@@ -33,6 +33,18 @@ export function escalateStrict(ctx: Ctx): void {
     const warning = ctx.diagnostics.find((d) => d.severity === 'warning');
     if (warning === undefined) return;
     throw new CliError(`--strict: the engine warned ${warning.code} at ${warning.path}: ${warning.message}`, 1, ErrorCode.CHECK_FAILED, { pkiCode: 'PKI_STRICT_DIAGNOSTIC', remedy: PKI_REMEDY.PKI_STRICT_DIAGNOSTIC });
+}
+
+/** What the remedy of a refused algorithm mismatch says: the cause and the flag that lifts it, without advising it. */
+export const ALGORITHM_MISMATCH_REMEDY = 'the outer and the signed signature algorithms differ (RFC 5280 §4.1.1.2), which is refused; --allow-algorithm-mismatch checks the signature anyway';
+
+/**
+ * The error of a negative signature verdict. When the engine flagged that the two algorithm identifiers
+ * differ and the caller did not lift that refusal, it is the cause: the remedy names it (audit D-04).
+ */
+export function signatureFailure(ctx: Ctx, message: string): CliError {
+    const refused = !hasFlag(ctx.args.flags, 'allow-algorithm-mismatch') && ctx.diagnostics.some((d) => d.code === 'PKI_DIAG_SIGNATURE_ALGORITHM_MISMATCH');
+    return new CliError(message, 1, ErrorCode.VERIFY_FAILED, refused ? { remedy: ALGORITHM_MISMATCH_REMEDY } : {});
 }
 
 export function emitReport(ctx: Ctx, value: unknown, text: () => string, summary?: () => unknown): void {

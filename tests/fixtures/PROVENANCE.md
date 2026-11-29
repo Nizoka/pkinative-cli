@@ -43,10 +43,12 @@ CA, OCSP-responder and TSA keys were deleted after signing.
 | `attached.p7s`, `detached.p7s` | CMS SignedData by the leaf over `content.txt`, encapsulated and detached |
 | `content.tsq`, `content.tsr`, `content.tst` | RFC 3161 request (SHA-256, certReq), response and bare token from the TSA |
 | `mldsa44.crt.{pem,der}`, `mldsa44.key.pem` | Test ML-DSA-44 Root, self-signed CA, serial 0x21, and its key (added 2026-11-29, OpenSSL 4.0.0, `scripts/fixtures/make-test-pki-1.1.sh`): ML-DSA verification where the host has it, and the signer refusal |
+| `mldsa44.key.enc.pem` | The ML-DSA-44 root key, PBES2-encrypted (AES-256-CBC, HMAC-SHA-256, password `test-only-password`; added 2026-11-29 after the release audit, OpenSSL 3.5.5, `scripts/fixtures/make-test-pki-1.1.sh`): the refusal to sign with an encrypted ML-DSA key |
 | `leaf.ocsp-req-signed.der` | Signed OCSP request for the leaf: requestorName (the leaf DN) and an ECDSA signature by the leaf key, SHA-256 CertID, no nonce (added 2026-11-29, OpenSSL 4.0.0) |
 | `slhdsa.crt.der` | Test SLH-DSA Root, SLH-DSA-SHA2-128s, self-signed, serial 0x22 (added 2026-11-29, OpenSSL 4.0.0); its key was deleted |
 | `mlkem768.crt.der` | `kem.example.test`, an ML-KEM-768 key (keyUsage keyEncipherment), serial 0x23, issued by the ML-DSA-44 root (added 2026-11-29, OpenSSL 4.0.0) |
 | `acert.{der,pem}` | RFC 5755 v2 attribute certificate, serial 0x4001: holder = the leaf (baseCertificateID), v2Form issuer = Test Ed25519 Root, one role attribute, noRevAvail. OpenSSL issues no AC: written by `scripts/fixtures/make-acert.ts` with hand-built DER and a `node:crypto` Ed25519 signature (deterministic), never by pkinative (added 2026-11-29) |
+| `acert-profile.der` | The same attribute certificate with the role attribute given twice, serial 0x4002 (added 2026-11-29 after the release audit, `scripts/fixtures/make-acert.ts`): a reader reports `PKI_DIAG_AC_ATTRIBUTE_DUPLICATE` (RFC 5755 §4.2.7), and the signature still verifies |
 
 All certificates are valid from 2026-01-01 to 2046-01-01 (UTC); the tests pin
 `--at` inside that window.

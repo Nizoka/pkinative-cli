@@ -67,6 +67,12 @@ if [ ! -e leaf.ocsp-req-signed.der ]; then
         -signer leaf.crt.pem -signkey leaf.key.pem -reqout leaf.ocsp-req-signed.der
 fi
 
+# The ML-DSA-44 key again, PBES2-encrypted (1.1.0 audit): an encrypted key shows nothing of its
+# algorithm, so the refusal to sign with it has to come from the certificate the command has.
+if [ ! -e mldsa44.key.enc.pem ]; then
+    openssl pkcs8 -topk8 -in mldsa44.key.pem -v2 aes-256-cbc -v2prf hmacWithSHA256 \n        -passout pass:test-only-password -out mldsa44.key.enc.pem
+fi
+
 # A Windows OpenSSL writes CRLF; the repository stores text as LF.
-for f in mldsa44.key.pem mldsa44.crt.pem; do sed -i 's/\r$//' "$f"; done
+for f in mldsa44.key.pem mldsa44.crt.pem mldsa44.key.enc.pem; do sed -i 's/\r$//' "$f"; done
 rm -rf "$W"

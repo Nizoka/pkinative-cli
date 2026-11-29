@@ -73,7 +73,7 @@ Coverage is 100 % on statements, branches, functions and lines; a seeded fuzz su
 
 ## Release integrity
 
-Releases are published only by `.github/workflows/publish.yml`, on a published GitHub Release, in four jobs ([ADR 0005](docs/adr/0005-release-integrity.md)):
+Releases are published only by `.github/workflows/publish.yml`, on a published GitHub Release (or a maintainer's manual run on an existing `v*` tag, behind the same `npm-publish` approval), in four jobs ([ADR 0005](docs/adr/0005-release-integrity.md)):
 
 1. **guard** — the tag must equal `package.json`'s version; no token.
 2. **build** — the full publish gate (`--publish --require-all`, OpenSSL interop required), `npm pack` once, SHA-256 and SHA-512 of the tarball passed on; no `id-token`.
