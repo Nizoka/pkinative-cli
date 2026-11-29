@@ -14,7 +14,7 @@ type: software
 authors:
   - name: "Nizoka"
     email: "hello@pkinative.dev"
-    website: "https://pdfnative.dev"
+    website: "https://pkinative.dev"
 repository-code: "https://github.com/Nizoka/pkinative-cli"
 url: "https://github.com/Nizoka/pkinative-cli"
 license: MIT

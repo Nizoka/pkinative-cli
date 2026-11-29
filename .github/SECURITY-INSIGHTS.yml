@@ -33,12 +33,14 @@ project:
     contact:
       name: Nizoka
       primary: true
+      email: security@pkinative.dev
       social: https://github.com/Nizoka
     security-policy: https://github.com/Nizoka/pkinative-cli/blob/main/SECURITY.md
     comment: >-
       Report privately, never in a public issue, through GitHub private
       vulnerability reporting:
-      https://github.com/Nizoka/pkinative-cli/security/advisories/new. A
+      https://github.com/Nizoka/pkinative-cli/security/advisories/new, or by
+      e-mail to security@pkinative.dev. A
       vulnerability in the pkinative library itself is reported to
       https://github.com/Nizoka/pkinative/security/advisories/new. The
       handling timeline and the credit are in SECURITY.md.

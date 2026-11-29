@@ -4,10 +4,14 @@
 
 **Please do not open a public issue for a security vulnerability.**
 
-Report it through [GitHub private vulnerability reporting](https://github.com/Nizoka/pkinative-cli/security/advisories/new).
+Report it privately, through either channel:
+
+1. **[GitHub private vulnerability reporting](https://github.com/Nizoka/pkinative-cli/security/advisories/new)** — preferred: the report, the discussion, the fix in a temporary private fork and the advisory stay in one place.
+2. **E-mail to [security@pkinative.dev](mailto:security@pkinative.dev)** — when you cannot or would rather not use GitHub. Mail is not encrypted: send the description and a way to reproduce, and we will invite you to a private advisory for anything more sensitive.
+
 Acknowledgement within 48 hours; a fix for a critical issue is the priority of the next release. A vulnerability in PKI *logic* (parsing, path validation, signatures, revocation, PKCS#12) belongs to the engine: report it at [pkinative](https://github.com/Nizoka/pkinative/security/advisories/new); we will coordinate.
 
-[`docs/.well-known/security.txt`](docs/.well-known/security.txt) (RFC 9116) carries the same contact.
+[`docs/.well-known/security.txt`](docs/.well-known/security.txt) (RFC 9116) carries the same two contacts.
 
 ## Supported versions
 
