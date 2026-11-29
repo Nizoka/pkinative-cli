@@ -1,10 +1,13 @@
 ---
-status: accepted
+status: superseded
+superseded-by: ADR 0008
 date: 2026-10-04
 since: 1.0.0
 ---
 
 # Seeded fuzzing at the CLI boundary; coverage-guided fuzzing stays in the engine
+
+> Superseded by [ADR 0008](0008-coverage-guided-fuzzing.md) in 1.1.0: the CLI's own parsers are now fuzzed with ClusterFuzzLite as well, and the seeded campaign below stays the blocking half.
 
 ## Context and Problem Statement
 

@@ -1,0 +1,119 @@
+name: Bench
+
+# A performance TREND, archived weekly: the cold start of the BUILT CLI, the
+# cost an agent pays on every call (`node dist/cli.cjs --version`, then a
+# real report, `cert inspect` of a fixture with --json). Never a gate, and
+# never a required check — `.github/rulesets/main.json` names the contexts
+# that block a merge and this is not one of them (as pkinative's bench.yml).
+#
+# Why it cannot be a threshold: shared runners vary 2-5x run to run. A
+# blocking budget either fires false-red every week or is loose enough to
+# miss a real regression, and both teach people to ignore it. The numbers go
+# into the artefact with their run context, because a number without the
+# machine it was measured on is not evidence.
+#
+# Dependency-free: a few lines of node:child_process, no benchmark package.
+# There is deliberately no `continue-on-error: true`: it blocks nothing
+# already, so a green square over a crashed run would only hide that the
+# benchmark stopped running at all.
+
+on:
+  schedule:
+    # Monday 06:41 UTC, off the hour and away from the docs drift job.
+    - cron: '41 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bench-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bench:
+    name: benchmarks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Harden the runner
+        uses: step-security/harden-runner@dc2769abcc0fcfbadfc1df54081c1608579ef6b2 # v2.22.2
+        with:
+          egress-policy: block
+          allowed-endpoints: >
+            github.com:443
+            api.github.com:443
+            registry.npmjs.org:443
+            nodejs.org:443
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Build the CLI under test
+        run: npm run build
+
+      - name: Record the run context
+        run: |
+          {
+            echo "# pkinative-cli cold-start benchmark"
+            echo
+            echo "- date: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "- commit: ${GITHUB_SHA}"
+            echo "- runner: ${RUNNER_OS} ${RUNNER_ARCH} (${GITHUB_RUNNER_NAME:-shared})"
+            echo "- node: $(node --version)"
+            echo "- cpu: $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2- | sed 's/^ //')"
+            echo "- cores: $(nproc)"
+            echo
+          } > bench-results.md
+
+      # Three warm-up runs fill the page cache, then each case runs RUNS
+      # times as a fresh process; a non-zero exit fails the step, so a CLI
+      # that stopped starting is not timed as fast.
+      - name: Time the cold start of dist/cli.cjs
+        env:
+          RUNS: '30'
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC2016 # the $ belongs to the JavaScript, not to bash
+          node --input-type=module -e '
+          import { spawnSync } from "node:child_process";
+          const runs = Number(process.env.RUNS);
+          const cases = [
+            ["--version"],
+            ["cert", "inspect", "tests/fixtures/pki/root.crt.pem", "--json"],
+          ];
+          const once = (argv) => {
+            const start = process.hrtime.bigint();
+            const r = spawnSync(process.execPath, ["dist/cli.cjs", ...argv], { encoding: "utf8" });
+            const ms = Number(process.hrtime.bigint() - start) / 1e6;
+            if (r.status !== 0) throw new Error(`pkinative ${argv.join(" ")} exited ${r.status}: ${r.stderr}`);
+            return ms;
+          };
+          console.log("| invocation | runs | min ms | median ms | p90 ms |");
+          console.log("|---|---:|---:|---:|---:|");
+          for (const argv of cases) {
+            for (let i = 0; i < 3; i++) once(argv);
+            const t = Array.from({ length: runs }, () => once(argv)).sort((a, b) => a - b);
+            const at = (q) => t[Math.min(t.length - 1, Math.floor(q * t.length))].toFixed(1);
+            console.log(`| pkinative ${argv.join(" ")} | ${runs} | ${t[0].toFixed(1)} | ${at(0.5)} | ${at(0.9)} |`);
+          }
+          ' | tee -a bench-results.md
+
+      - name: Upload the results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bench-results-${{ github.run_number }}
+          path: bench-results.md
+          retention-days: 90

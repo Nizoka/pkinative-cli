@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { COMMANDS } from '../../src/commands/registry.js';
+import { PKI_TO_CLI } from '../../src/utils/pkierr.js';
 import { RUNTIME_VIA, surfaceDocument } from '../../scripts/lib/surface.js';
 
 const frozen = JSON.parse(readFileSync('docs/data/pkinative/api.frozen.json', 'utf8')) as { exports: { name: string; kind: string }[] };
@@ -51,9 +52,9 @@ describe('surface matrix', () => {
         expect(wrong).toEqual([]);
     });
 
-    it('reaches every one of the 294 exports', () => {
+    it('reaches every one of the 329 exports', () => {
         const doc = surfaceDocument() as { counts: Record<string, number>; exports: { name: string; via: string[] }[] };
-        expect(doc.counts).toEqual({ exports: 294, capability: 117, typeOnly: 177 });
+        expect(doc.counts).toEqual({ exports: 329, capability: 121, typeOnly: 208 });
         const unreached = doc.exports.filter((e) => e.via.length === 0).map((e) => e.name);
         expect(unreached).toEqual([]);
     });
@@ -85,12 +86,16 @@ describe('surface matrix', () => {
         expect(readFileSync('docs/data/core-exports.json', 'utf8')).toBe(JSON.stringify(surfaceDocument(), null, 2) + '\n');
     });
 
-    it('vendors the v1.0.0 registries at schemaVersion 1', () => {
+    it('vendors the pinned engine registries at schemaVersion 1', () => {
         for (const f of ['errors', 'reasons', 'diagnostics', 'limits', 'defaults', 'surfaces']) {
             const doc = JSON.parse(readFileSync(`docs/data/pkinative/${f}.json`, 'utf8')) as { schemaVersion: number };
             expect(doc.schemaVersion, f).toBe(1);
         }
         expect(JSON.parse(readFileSync('docs/data/pkinative/api.frozen.json', 'utf8')).frozenAt).toBe('1.0.0');
+        // The frozen error registry: the codes PKI_TO_CLI maps are exactly the frozen ones.
+        const frozen = JSON.parse(readFileSync('docs/data/pkinative/errors.frozen.json', 'utf8')) as { schemaVersion: number; codes: { code: string }[] };
+        expect(frozen.schemaVersion).toBe(1);
+        expect(frozen.codes.map((c) => c.code).sort()).toEqual(Object.keys(PKI_TO_CLI).sort());
     });
 
     it('matches the runtime surface of the installed engine', async () => {

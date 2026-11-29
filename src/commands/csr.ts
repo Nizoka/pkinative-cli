@@ -56,7 +56,7 @@ async function create(ctx: Ctx): Promise<void> {
     }
     const pubPath = getStringFlag(ctx.args.flags, 'public-key');
     const subjectKey = pubPath === undefined ? undefined : await readPublicKey(ctx, pubPath);
-    const loaded = await loadSigner(ctx, { hint: subjectKey?.type, stdinTaken: specPath === '-' });
+    const loaded = await loadSigner(ctx, { hint: subjectKey?.type, hintAlgorithm: subjectKey?.algorithm, stdinTaken: specPath === '-' });
     const spki = subjectKey?.spki ?? loaded.publicKey;
     if (spki === undefined) {
         throw usageError('The public key is needed: pass --public-key <cert|csr|public key> (it is derived from --key only for an unencrypted key).');

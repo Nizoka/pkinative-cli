@@ -7,6 +7,61 @@ The `0.0.1` on npm is an empty name reservation, never a release.
 
 ## [Unreleased]
 
+## [1.1.0] – 2026-11-29
+
+The whole of [pkinative 1.1.0](https://github.com/Nizoka/pkinative/releases/tag/v1.1.0) on the command line: attribute certificates, the two request readers and the post-quantum key kinds. Additive: no command, flag, exit code or JSON member removed or renamed.
+
+### Added
+
+- **feat(acert):** `acert inspect` reads an RFC 5755 attribute certificate (holder, issuer, validity, the §4.4 attributes, the AC extensions; the profile as `PKI_DIAG_AC_*` diagnostics) and `acert verify-signature --issuer` checks its signature. No `acert verify`: RFC 5755 §5 validation is not implemented by the engine (its ADR 0028), so not by the CLI.
+- **feat(tsp, ocsp):** `tsp inspect-request` and `ocsp inspect-request` read a time-stamp request (RFC 3161 §2.4.1) and an OCSP request (RFC 6960 §4.1, the RFC 9654 nonce) back; an OCSP request's signature is shown, never verified.
+- **feat(keys):** the post-quantum kinds — ML-DSA-44/65/87, twelve SLH-DSA sets, ML-KEM-512/768/1024 — in every report and in the report schemas (the engine classifies SLH-DSA and ML-KEM public keys; a private key of those is `unknown`); ML-DSA signatures verified where the host's Web Crypto verifies them (`E_UNSUPPORTED`, `PKI_CRYPTO_KEY_UNSUPPORTED` elsewhere, never a false negative).
+- **feat(schema):** a flag's default, when the help states it as a fixed value, is in the registry, the manifest (`default`) and `docs/assets/surface.json`.
+- **feat(release):** `docs/assets/surface.json`, the release's command surface in the engine's satellite surface contract (lists, structured manifest, counts, delta, ledger), written by `release-prepare` and held by the `surface-sync` rule ([#16](https://github.com/Nizoka/pkinative-cli/issues/16)).
+- **feat(funding):** GitHub Sponsors and a Plika licence, as the engine, plus a Bitcoin address, in `.github/FUNDING.yml`, `package.json` (`npm fund`), README.md, SUPPORT.md and a `funding.json` manifest; the `funding` rule holds the copies equal and checks the bech32 checksum ([#14](https://github.com/Nizoka/pkinative-cli/issues/14)).
+
+### Changed
+
+- **chore(engine):** pkinative `^1.1.0`; its registries re-vendored at `v1.1.0` (58 error codes, 111 diagnostics); `PKI_X509_ATTRIBUTE_MALFORMED` mapped to `E_PARSE`; 329 of 329 exports reached; every bullet of the engine's 1.1.0 CHANGELOG mapped to a test or a typed waiver ([#15](https://github.com/Nizoka/pkinative-cli/issues/15)).
+- **refactor(cms):** `cms verify` hands the engine's new diagnostic sink of `verifySignedData` the warnings `--strict` escalates, instead of parsing the SignedData twice; `--strict` stays `E_CHECK_FAILED`.
+- **feat(signer):** an ML-DSA private key given to a signing command is refused by name (`E_UNSUPPORTED`), where engine 1.1.0 alone would have asked for an RSA scheme; an encrypted one is refused from the certificate or public key the command has.
+- **chore(package):** `engines.node` written `^22.22.2 || ^24.14.1 || ^25.8.2 || >=26.0.0` (the same versions); the author's address is `hello@pkinative.dev`; keywords for attribute certificates, post-quantum algorithms and agents.
+- **chore(build):** the `dist/cli.cjs` budget moves from 480 to 544 KiB: 506 KiB (about 113 KB gzip) with pkinative 1.1.0 and four more report schemas (`docs/data/budgets.json`).
+- **chore(agents):** CLAUDE.md and AGENTS.md held to 12 KiB (from 16 KiB, as the engine); the `/engine-bump` skill is the procedure for the next engine minor.
+- **test(samples):** four new pinned samples (`acert-inspect`, `acert-verify-signature`, `ocsp-inspect-request`, `tsp-inspect-request`, 61 in all); `completion` re-pinned because the scripts complete `acert`.
+
+### Fixed
+
+- **fix(cli):** `PKINATIVE_DEBUG=1` prints a stack for an unexpected `E_RUNTIME` only, as documented ([#9](https://github.com/Nizoka/pkinative-cli/issues/9)).
+- **fix(fields):** `--fields` omits an array path no element has, instead of an array of `null` ([#10](https://github.com/Nizoka/pkinative-cli/issues/10)).
+- **fix(schema):** the signing `--hash` choices list SHA-1, which the parser accepts under `--allow-sha1`; a test holds the registry to the parser ([#11](https://github.com/Nizoka/pkinative-cli/issues/11)).
+- **fix(p12):** the help states what `open`, `bags` and `verify-mac` return for an RFC 7292 Appendix B MAC, and that `open` exits 2 for an RSA key without `--rsa-scheme` ([#12](https://github.com/Nizoka/pkinative-cli/issues/12)).
+- **fix(wire):** an own `__proto__` key in a report (a Map key, parsed JSON) stays a member under `--json` and `--fields` instead of replacing the object's prototype; found by the new coverage-guided wire target.
+- **fix(schema):** `pkinative schema errors` names the engine it vendors (it said 1.0.0).
+- **fix(schema):** every default the help states as a fixed value, written `(default X)`, is the flag's `default` in the registry, the manifest and `docs/assets/surface.json` (`structured.flagDefaults`, global flags under `global.`): `--pem-mode`, `--max-content-size`, the twenty-two `--max-*` limits, `--encoding` per invocation, `--at`, the `--policy` of `chain` (anyPolicy), `--separator`, `--signer-index`, `--content-type`, `--signing-time`, `--stale-tolerance`, `--future-tolerance` and the `--hash` of `ocsp request` and `ocsp cert-id`. A test holds every `(default X)` to the registry and back; the limits are held to `pkinative limits`, the tolerances to the engine's registry, the `--encoding` of twelve of the thirteen artefact invocations to what each writes (release audit D-24).
+- **fix(signer):** an encrypted ML-DSA key is refused by name too, from the certificate or public key the command has (`cms sign --cert`, `cert create`, `csr create`), before a password is asked. Without one, the `--key-type` remedy says an ML-DSA key has no type; a key inside a PKCS#12 file is refused by the reason `PKI_REASON_PKCS12_KEY_UNSUPPORTED` (release audit A-17).
+- **fix(tsp):** `tsp inspect-request` and `tsp verify --request` read a PEM request, which `tsp request --encoding pem` writes (release audit D-08).
+- **fix(verify-signature):** `cert verify-signature` and `acert verify-signature` name a refused outer and signed algorithm mismatch in the remedy; `acert inspect` points a public-key certificate or a request at `cert inspect` and `csr inspect` (release audit D-04, D-05).
+- **fix(help):** the help says what `PKINATIVE_DEBUG`, `--summary`, `--fields` and `--allow-sha1` do, and names the ML-DSA refusal where a signing key is described; `schema` quotes the number of `PKI_*` mappings from the table; `explain E_SECURITY` and `explain E_VERIFY_FAILED` say which SHA-1 case is `E_USAGE` and what `PKI_REASON_SIGNATURE_NOT_CHECKED` means (release audit D-06, D-14, D-16, D-18, D-20, D-25).
+- **docs:** the `chain verify` failure example says `crls[0]` ([#7](https://github.com/Nizoka/pkinative-cli/issues/7)); "57 invocations" says what it counts ([#8](https://github.com/Nizoka/pkinative-cli/issues/8)); the `PKI_TO_CLI` section counts add up ([#13](https://github.com/Nizoka/pkinative-cli/issues/13)).
+- **docs:** `CITATION.cff` names the project's site, `https://pkinative.dev` (it said `pdfnative.dev`); `security@pkinative.dev` is the second private reporting channel in SECURITY.md, `security.txt` and `SECURITY-INSIGHTS.yml`, as for the engine. The `assets` rule of `verify-docs` holds the site and both addresses.
+- **chore(assets):** a README demo (`docs/assets/demo.gif`, rendered by `npm run demo:gif` from the built CLI, ported from the engine's generator: same window, theme and dependency-free GIF encoder) and a GitHub social preview (`docs/assets/social-preview.svg` and `.png`, 1280×640, the engine's design and charter); the `assets` rule pins the SVG hash, the PNG size and the GIF budget.
+- **fix(tooling):** `release-prepare` keeps the words after the ✅ of the supported-versions row; `verify-docs` ignores the git-ignored issue drafts.
+
+### Security
+
+- **chore(deps-dev):** vitest and @vitest/coverage-v8 4.1.12 (@vitest/mocker 4.1.12) and vite 8.4.0 close Dependabot alerts 1–8 (GHSA-xp26-3454-mjgp, GHSA-qxg6-89mg-rqv8, GHSA-587h-7wmj-h5pm and the other vite advisories); pyasn1 0.6.5 in the Python lint pin closes alerts 9–12; GitHub Actions moved to their current pinned releases. All development-only: the published package has one dependency, pkinative.
+
+### CI
+
+- **ci:** Node.js 26 is a blocking line (`ci (26)` required); `node-current.yml` removed.
+- **ci:** `conformance-windows` and `conformance-macos` run the OpenSSL interop and built-binary suites on Windows and macOS (required); `runtimes` is now required.
+- **ci:** `compat-previous` (required) runs the v1.0.0 test suite against the current sources and build, minus `tests/compat/allow-1.0.0.json`.
+- **ci:** coverage-guided fuzzing of the CLI's own parsers with ClusterFuzzLite and Jazzer.js (`fuzz.yml`, five targets in `fuzz/`; [ADR 0008](docs/adr/0008-coverage-guided-fuzzing.md) supersedes ADR 0006).
+- **ci:** advisory `mutation.yml` (the `src/` files a pull request changes) and `bench.yml` (cold start of `dist/cli.cjs`).
+- **ci:** `reuse lint` installs reuse and its dependencies pinned by file hash (`scripts/data/reuse-requirements.txt`).
+- **ci:** `publish.yml` attaches a `SHA256SUMS` of the release files, fails when the GitHub Release cannot be read, and reads the six files back, checking the served tarball against the build digest (pkinative #14); the weekly npm-drift check holds the Release to those six files.
+
 ## [1.0.0] – 2026-10-08
 
 The first release: the whole of [pkinative 1.0.0](https://github.com/Nizoka/pkinative/releases/tag/v1.0.0) on the command line, offline, under one `--json` contract.
@@ -56,5 +111,6 @@ The first release: the whole of [pkinative 1.0.0](https://github.com/Nizoka/pkin
 - **docs:** README, `docs/KNOWLEDGE_BASE.md`, `docs/AGENT_CONTRACT.md`, `docs/THREAT_MODEL.md`, seven ADRs, `SECURITY.md` with the release verification commands, and the agent layer (`AGENTS.md`, `.github/instructions/`, `.claude/`).
 - **docs:** the `cert create` defaults (a random 127-bit serial, `notBefore` now, 365 days) in the help, the knowledge base and `schema cert-spec`; the `cert encode signature-algorithm --key` usage line; what `chain build` prints and why; `--version` described exactly; `--version --json` and `--help --json` named as the two invocations that write no envelope.
 
-[Unreleased]: https://github.com/Nizoka/pkinative-cli/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/Nizoka/pkinative-cli/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/Nizoka/pkinative-cli/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Nizoka/pkinative-cli/releases/tag/v1.0.0

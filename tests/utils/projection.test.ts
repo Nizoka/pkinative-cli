@@ -17,7 +17,13 @@ describe('projection', () => {
     it('omits unknown paths silently', () => {
         expect(selectFields(doc, ['nope', 's.deeper', '', 'b.zz'])).toEqual({});
         expect(selectFields(doc, ['a', 'a'])).toEqual({ a: 1 });
-        expect(selectFields([[1]], ['x'])).toEqual([[undefined]]);
+        expect(selectFields([[1]], ['x'])).toEqual({});
+    });
+
+    it('omits an array path no element has, and keeps indices when one has it (#10)', () => {
+        expect(selectFields(doc, ['list.nope'])).toEqual({});
+        expect(selectFields(doc, ['a', 'list.nope'])).toEqual({ a: 1 });
+        expect(JSON.stringify(selectFields(doc, ['list.m']))).toBe('{"list":[{"m":2},null]}');
     });
 
     it('never reaches an inherited property', () => {

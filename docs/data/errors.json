@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pkinative": "1.0.0",
+  "pkinative": "1.1.0",
   "cliCodes": [
     {
       "code": "E_USAGE",
@@ -20,7 +20,7 @@
     },
     {
       "code": "E_SECURITY",
-      "meaning": "A security policy refused the input: SHA-1 without --allow-sha1, PBES1, a legacy PKCS#12 MAC."
+      "meaning": "A security policy refused the input: a SHA-1 signature read without --allow-sha1, PBES1, a legacy PKCS#12 cipher, an RFC 7292 Appendix B MAC under p12 verify-mac. (Asking to produce SHA-1 without the flag is E_USAGE.)"
     },
     {
       "code": "E_LIMIT",
@@ -44,7 +44,7 @@
     },
     {
       "code": "E_VERIFY_FAILED",
-      "meaning": "A signature, chain, request, time-stamp or MAC verdict is negative; the report says why."
+      "meaning": "A signature, chain, request, time-stamp or MAC verdict is negative or could not be established; the reasons of the report, when it has them, say why. PKI_REASON_SIGNATURE_NOT_CHECKED means this host cannot verify the algorithm, not that the signature is bad."
     },
     {
       "code": "E_CHECK_FAILED",
@@ -273,6 +273,11 @@
     },
     {
       "pkiCode": "PKI_X509_GENERAL_NAME_INVALID",
+      "cliCode": "E_PARSE",
+      "exitCode": 1
+    },
+    {
+      "pkiCode": "PKI_X509_ATTRIBUTE_MALFORMED",
       "cliCode": "E_PARSE",
       "exitCode": 1
     },

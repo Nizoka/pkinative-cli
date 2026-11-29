@@ -201,7 +201,7 @@ describe('tsp --strict', () => {
         expect((await cli(['tsp', 'inspect', fixture('content.tst'), '--json'])).code).toBe(0);
     });
 
-    it('escalates the warning of a SignedData under cms verify (audit F-26: verifySignedData has no sink, the CLI parses first)', async () => {
+    it('escalates the warning of a SignedData under cms verify through the engine diagnostic sink (pkinative 1.1.0, audit F-26)', async () => {
         const r = await cli(['cms', 'verify', fixture('content.tst'), '--trust', fixture('root.crt.pem'), '--untrusted', fixture('tsa.crt.pem'), '--at', AT, '--strict', '--json']);
         expect(r.code).toBe(1);
         expect(envelope(r.stderr)).toMatchObject({ error: { code: 'E_CHECK_FAILED', pkiCode: 'PKI_STRICT_DIAGNOSTIC' } });

@@ -8,7 +8,7 @@ import { CliError, ErrorCode, ERROR_CODES, usageError } from '../utils/error.js'
 import { effectiveLimits, LIMIT_FLAGS } from '../utils/limits.js';
 import { PKI_REMEDY, PKI_TO_CLI } from '../utils/pkierr.js';
 import { serializeJson } from '../utils/projection.js';
-import { CLI_VERSION, engineVersion } from '../utils/version.js';
+import { CLI_VERSION, ENGINE_MINIMUM, engineVersion } from '../utils/version.js';
 import { CONFIG_KEYS, isConfigKey } from '../utils/config.js';
 import { CLI_CODE_MEANING } from './explain.js';
 import { COMMANDS, GLOBAL_FLAGS, allFlagSpecs, operandRule, type CERT_ENCODE_STRUCTURES, type FlagSpec, type OperandSpec } from './registry.js';
@@ -290,7 +290,7 @@ export function manifest(): object {
 function errorsCatalogue(): object {
     return {
         schemaVersion: 1,
-        pkinative: '1.0.0',
+        pkinative: ENGINE_MINIMUM,
         cliCodes: ERROR_CODES.map((code) => ({ code, meaning: CLI_CODE_MEANING[code] })),
         pkiToCli: Object.entries(PKI_TO_CLI).map(([pkiCode, [cliCode, exitCode]]) => ({
             pkiCode,
@@ -310,7 +310,7 @@ export interface Subject {
 
 export const SUBJECTS: readonly Subject[] = [
     { name: 'manifest', kind: 'document', summary: 'Commands, flags, exit codes, error classes, wire form', build: () => manifest() },
-    { name: 'errors', kind: 'document', summary: 'E_* classes and the 57 PKI_* → E_* mappings with remedies', build: () => errorsCatalogue() },
+    { name: 'errors', kind: 'document', summary: `E_* classes and the ${Object.keys(PKI_TO_CLI).length} PKI_* → E_* mappings with remedies`, build: () => errorsCatalogue() },
     { name: 'limits', kind: 'document', summary: 'The 22 limits: flag, kind, effective value', build: (ctx) => ({ limits: LIMIT_FLAGS.map((l) => ({ limit: l.key, flag: `--${l.flag}`, kind: l.kind, value: effectiveLimits(ctx.opts.limits)[l.key] })) }) },
     { name: 'status', kind: 'schema', summary: 'The --json success envelope', build: () => statusSchema() },
     { name: 'error', kind: 'schema', summary: 'The --json failure envelope', build: () => errorSchema() },

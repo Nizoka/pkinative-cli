@@ -1,6 +1,6 @@
 # pkinative-cli
 
-> The official command line for pkinative, the zero-dependency TypeScript PKI toolkit: inspect and verify X.509 certificates, PKCS#10 requests, CRLs, OCSP responses, CMS SignedData and RFC 3161 time-stamps; build and validate certification paths with revocation; create certificates, requests, CMS signatures, OCSP and time-stamp requests; open PKCS#8 and PKCS#12 (PBES2, PBMAC1); decode and encode ASN.1, PEM and OIDs. Version 1.0.0, on pkinative ^1.0.0, its only runtime dependency. Install with `npm install --global pkinative-cli`; the binary is `pkinative`. Node.js ^22.22.2 || ^24.14.1 || >=25.8.2.
+> The official command line for pkinative, the zero-dependency TypeScript PKI toolkit: inspect and verify X.509 certificates, PKCS#10 requests, CRLs, OCSP responses, CMS SignedData and RFC 3161 time-stamps; build and validate certification paths with revocation; create certificates, requests, CMS signatures, OCSP and time-stamp requests, and read those requests back; inspect RFC 5755 attribute certificates and check their signature; report post-quantum keys (ML-DSA, verified where the host verifies it; SLH-DSA; ML-KEM); open PKCS#8 and PKCS#12 (PBES2, PBMAC1); decode and encode ASN.1, PEM and OIDs. Version 1.1.0, on pkinative ^1.1.0, its only runtime dependency. Install with `npm install --global pkinative-cli`; the binary is `pkinative`. Node.js ^22.22.2 || ^24.14.1 || ^25.8.2 || >=26.0.0.
 
 The CLI is offline: it never fetches a CRL, an OCSP answer, a time-stamp or an intermediate. stdout carries the artefact or the report; with `--json`, stderr carries one envelope `{"ok":…,"command":…,"error":{"code":"E_*","pkiCode":"PKI_*",…}}`. Exit 0 success, 1 failure or negative verdict, 2 usage. Passwords come from `--password-file`, `--password-stdin` or `PKINATIVE_PASSWORD`, never argv. RSA signing needs `--rsa-scheme pkcs1|pss`; SHA-1 needs `--allow-sha1`. Time is `--at` (ISO 8601).
 
@@ -8,6 +8,7 @@ The CLI is offline: it never fetches a CRL, an OCSP answer, a time-stamp or an i
 
 - [README](https://github.com/Nizoka/pkinative-cli/blob/main/README.md): commands, global options, what the CLI will not do
 - [Agent contract](https://github.com/Nizoka/pkinative-cli/blob/main/docs/AGENT_CONTRACT.md): envelopes, error classes, token-economy flags
+- [Command surface](https://github.com/Nizoka/pkinative-cli/blob/main/docs/assets/surface.json): every command, invocation, flag and flag default of the release as one JSON file
 - [AGENTS.md](https://github.com/Nizoka/pkinative-cli/blob/main/AGENTS.md): rules for agents working on the repository
 
 ## Reference

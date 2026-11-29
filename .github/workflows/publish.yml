@@ -35,9 +35,12 @@ on:
 #            digests and uploads exactly it.
 #   attest   fetches the published tarball back from the registry, checks it
 #            against the same digests and the registry signatures, writes the
-#            SBOMs, attests them and attaches them to the release. Its
-#            id-token signs that attestation (Sigstore) outside the
-#            `npm-publish` environment, so it cannot publish.
+#            SBOMs, attests them and attaches them to the release with the
+#            Sigstore bundle and a SHA256SUMS, then reads the six names back
+#            and holds the publicly served tarball to the build digest; a
+#            release it cannot read fails the run. Its id-token signs that
+#            attestation (Sigstore) outside the `npm-publish` environment, so
+#            it cannot publish.
 #
 # No job restores a dependency cache: setup-node v6 turns the npm cache on by
 # itself whenever package.json names npm in `packageManager`, so every
@@ -65,14 +68,14 @@ jobs:
 
     steps:
       - name: Harden the runner
-        uses: step-security/harden-runner@e14015d583714f6e62063499dc959a02595150a1 # v2.21.1
+        uses: step-security/harden-runner@dc2769abcc0fcfbadfc1df54081c1608579ef6b2 # v2.22.2
         with:
           egress-policy: block
           allowed-endpoints: >
             github.com:443
             api.github.com:443
 
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
@@ -124,7 +127,7 @@ jobs:
       # the image. setup-node takes Node from the runner's tool cache;
       # nodejs.org is its documented fallback.
       - name: Harden the runner
-        uses: step-security/harden-runner@e14015d583714f6e62063499dc959a02595150a1 # v2.21.1
+        uses: step-security/harden-runner@dc2769abcc0fcfbadfc1df54081c1608579ef6b2 # v2.22.2
         with:
           egress-policy: block
           allowed-endpoints: >
@@ -136,12 +139,12 @@ jobs:
             pypi.org:443
             files.pythonhosted.org:443
 
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           # The release is built on the Node line .nvmrc names — the one
           # contributors develop on and CI tests.
@@ -226,7 +229,7 @@ jobs:
           echo "${TARBALL} sha256 ${SHA256}"
 
       - name: Hand the tarball to the publishing job
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-tarball
           path: ${{ runner.temp }}/release/${{ steps.pack.outputs.tarball }}
@@ -235,7 +238,7 @@ jobs:
 
       - name: Upload the gate logs on failure
         if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: gate-logs-publish
           path: test-output/.gate/
@@ -276,7 +279,7 @@ jobs:
       # token itself comes from *.actions.githubusercontent.com, which
       # harden-runner always allows.
       - name: Harden the runner
-        uses: step-security/harden-runner@e14015d583714f6e62063499dc959a02595150a1 # v2.21.1
+        uses: step-security/harden-runner@dc2769abcc0fcfbadfc1df54081c1608579ef6b2 # v2.22.2
         with:
           egress-policy: block
           allowed-endpoints: >
@@ -290,21 +293,21 @@ jobs:
       # One file of the repository: .nvmrc, so the client that uploads runs
       # on the Node line the package was built and tested on. No source, no
       # lockfile, no script — nothing a dev dependency could have touched.
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           sparse-checkout: .nvmrc
           sparse-checkout-cone-mode: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
 
       - name: Receive the tarball
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release-tarball
           path: ${{ runner.temp }}/release
@@ -363,7 +366,7 @@ jobs:
 
     steps:
       - name: Harden the runner
-        uses: step-security/harden-runner@e14015d583714f6e62063499dc959a02595150a1 # v2.21.1
+        uses: step-security/harden-runner@dc2769abcc0fcfbadfc1df54081c1608579ef6b2 # v2.22.2
         with:
           egress-policy: block
           allowed-endpoints: >
@@ -375,13 +378,15 @@ jobs:
             rekor.sigstore.dev:443
             tuf-repo-cdn.sigstore.dev:443
             nodejs.org:443
+            release-assets.githubusercontent.com:443
+            objects.githubusercontent.com:443
 
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
@@ -417,7 +422,14 @@ jobs:
 
       # The registry's signature and npm's provenance attestation, checked the
       # way a consumer checks them: installed into an empty project, and the
-      # installed bin run once.
+      # installed bin run once. Scorecard's Pinned-Dependencies reads any
+      # `npm install` as unpinned, whatever it installs, and accepts only
+      # `npm ci`, which needs a lockfile the throwaway project cannot have
+      # before this install resolves it. Installing the digest-checked local
+      # tarball instead would not quiet it and would weaken the check: npm
+      # audit signatures verifies registry packages only, so the package just
+      # published would leave the audit. The version is exact and the tarball
+      # was held to the build digest one step earlier.
       - name: Verify the registry signatures and provenance
         working-directory: ${{ runner.temp }}
         run: | # zizmor: ignore[adhoc-packages]
@@ -441,24 +453,72 @@ jobs:
 
       # The release the maintainer published, which started this run, receives
       # the files. The Sigstore bundle goes with them, so the release carries
-      # its own verifiable signature.
-      - name: Attach the tarball, the SBOMs and the attestation to the release
+      # its own verifiable signature, and SHA256SUMS lists the SHA-256 of the
+      # five, for a reader who checks a download with `sha256sum --check`.
+      - name: Attach the tarball, the SBOMs, the attestation and SHA256SUMS to the release
         env:
           GH_TOKEN: ${{ github.token }}
           BUNDLE: ${{ steps.attest.outputs.bundle-path }}
         run: |
           set -euo pipefail
           cp "${BUNDLE}" "pkinative-cli-${VERSION}.sigstore.json"
-          if gh release view "v${VERSION}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
-            # --clobber: a re-run of this job replaces the files it attached
-            # before with the ones it has just attested.
-            gh release upload "v${VERSION}" \
-              "pkinative-cli-${VERSION}.tgz" \
-              "pkinative-cli-${VERSION}.cdx.json" \
-              "pkinative-cli-${VERSION}.spdx.json" \
-              "pkinative-cli-${VERSION}.toolchain.cdx.json" \
-              "pkinative-cli-${VERSION}.sigstore.json" \
-              --clobber --repo "${GITHUB_REPOSITORY}"
-          else
-            echo "::notice::No GitHub release v${VERSION} exists; the files are attested but not attached."
+          sha256sum \
+            "pkinative-cli-${VERSION}.tgz" \
+            "pkinative-cli-${VERSION}.cdx.json" \
+            "pkinative-cli-${VERSION}.spdx.json" \
+            "pkinative-cli-${VERSION}.toolchain.cdx.json" \
+            "pkinative-cli-${VERSION}.sigstore.json" > SHA256SUMS
+          sha256sum --check --strict SHA256SUMS
+          # The release must be readable. A run started by a published
+          # release has one, so a missing one is a deleted release or a token
+          # that cannot read it; a manual run on a tag that has no release
+          # has already published to npm. A red run either way, never a green one with
+          # nothing attached (pkinative's fix #14). The error of `gh` is
+          # shown, not discarded.
+          if ! gh release view "v${VERSION}" --repo "${GITHUB_REPOSITORY}" --json tagName --jq .tagName; then
+            echo "::error::GitHub release v${VERSION} cannot be read: the files are attested but NOT attached."
+            exit 1
           fi
+          # --clobber: a re-run of this job replaces the files it attached
+          # before with the ones it has just attested.
+          gh release upload "v${VERSION}" \
+            "pkinative-cli-${VERSION}.tgz" \
+            "pkinative-cli-${VERSION}.cdx.json" \
+            "pkinative-cli-${VERSION}.spdx.json" \
+            "pkinative-cli-${VERSION}.toolchain.cdx.json" \
+            "pkinative-cli-${VERSION}.sigstore.json" \
+            "SHA256SUMS" \
+            --clobber --repo "${GITHUB_REPOSITORY}"
+
+      # An upload that returned is not a release that carries its files. The
+      # six names are read back from the release, and the tarball and
+      # SHA256SUMS are fetched from the public URLs a reader uses — without a
+      # token — and held to the build job's digest and to the file just
+      # written: what is downloaded is what was attested.
+      - name: Check the files the release carries
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          EXPECTED=$(printf '%s\n' \
+            "pkinative-cli-${VERSION}.tgz" \
+            "pkinative-cli-${VERSION}.cdx.json" \
+            "pkinative-cli-${VERSION}.spdx.json" \
+            "pkinative-cli-${VERSION}.toolchain.cdx.json" \
+            "pkinative-cli-${VERSION}.sigstore.json" \
+            "SHA256SUMS" | LC_ALL=C sort)
+          ATTACHED=$(gh release view "v${VERSION}" --repo "${GITHUB_REPOSITORY}" --json assets --jq '.assets[].name' | LC_ALL=C sort)
+          if [ "${ATTACHED}" != "${EXPECTED}" ]; then
+            echo "::error::Release v${VERSION} does not carry exactly the six files: the five attested ones and SHA256SUMS."
+            printf 'expected:\n%s\nattached:\n%s\n' "${EXPECTED}" "${ATTACHED}"
+            exit 1
+          fi
+          mkdir "${RUNNER_TEMP}/served"
+          for FILE in "pkinative-cli-${VERSION}.tgz" "SHA256SUMS"; do
+            curl --fail --silent --show-error --location --proto '=https' \
+              --retry 5 --retry-delay 5 --retry-all-errors \
+              --output "${RUNNER_TEMP}/served/${FILE}" \
+              "https://github.com/${GITHUB_REPOSITORY}/releases/download/v${VERSION}/${FILE}"
+          done
+          echo "${SHA256}  ${RUNNER_TEMP}/served/pkinative-cli-${VERSION}.tgz" | sha256sum --check --strict
+          cmp "${RUNNER_TEMP}/served/SHA256SUMS" SHA256SUMS

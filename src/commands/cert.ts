@@ -36,7 +36,7 @@ import { parseOptions, type Ctx } from '../context.js';
 import { getStringFlag, getStringFlagAll, hasFlag } from '../utils/args.js';
 import { CliError, ErrorCode, usageError } from '../utils/error.js';
 import { parseIp, parseNameAttribute, parseNameSpec } from '../utils/names.js';
-import { emitArtifact, emitReport, note } from '../utils/output.js';
+import { emitArtifact, emitReport, note, signatureFailure } from '../utils/output.js';
 import { guard, guardAsync } from '../utils/pkierr.js';
 import { LABELS, readPkiBundle, readPkiBytes, readPkiObject } from '../utils/pki-input.js';
 import { dn, extensionLine, renderCertificate, renderVerdict } from '../utils/render.js';
@@ -134,7 +134,7 @@ async function verifySignature(ctx: Ctx): Promise<void> {
     const valid = await guardAsync('Cannot verify the signature', () => (issuer === undefined ? verifySelfSignature(certificate, options) : verifyCertificateSignature(certificate, issuer, options)));
     const what = issuer === undefined ? 'self-signature' : 'signature';
     emitReport(ctx, { valid, selfSigned: issuer === undefined }, () => renderVerdict(ctx.color, valid, what, []));
-    if (!valid) throw new CliError(`The ${what} does not verify.`, 1, ErrorCode.VERIFY_FAILED);
+    if (!valid) throw signatureFailure(ctx, `The ${what} does not verify.`);
 }
 
 async function checkName(ctx: Ctx): Promise<void> {
@@ -193,7 +193,9 @@ async function create(ctx: Ctx): Promise<void> {
     const pubPath = getStringFlag(ctx.args.flags, 'public-key');
     const subjectKey = pubPath === undefined ? undefined : await readPublicKey(ctx, pubPath);
     const issuerKey = issuer === undefined ? undefined : readSpki(ctx, issuer.subjectPublicKeyInfo.der);
-    const loaded = await loadSigner(ctx, { hint: issuerKey?.type ?? (spec['issuer'] === undefined ? subjectKey?.type : undefined), stdinTaken: specPath === '-' });
+    // The signing key is the issuer's; a self-issued certificate is signed by the subject's own key.
+    const signingKey = issuerKey ?? (spec['issuer'] === undefined ? subjectKey : undefined);
+    const loaded = await loadSigner(ctx, { hint: signingKey?.type, hintAlgorithm: signingKey?.algorithm, stdinTaken: specPath === '-' });
     const key: PublicKey | undefined = subjectKey ?? (issuer === undefined && loaded.publicKey !== undefined
         ? { spki: loaded.publicKey, ...readSpki(ctx, loaded.publicKey), from: 'spki' }
         : undefined);

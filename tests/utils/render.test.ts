@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { palette } from '../../src/utils/colors.js';
-import { extensionLine, generalName, publicKeyLine, reasonLine, renderVerdict } from '../../src/utils/render.js';
+import { extensionLine, generalName, oidName, publicKeyLine, reasonLine, renderVerdict } from '../../src/utils/render.js';
 
 const base = { critical: false, valueDer: new Uint8Array(3) };
 const node = { tagClass: 'context', tagNumber: 0, constructed: false, offset: 0, headerLength: 2, contentLength: 0, indefinite: false, bytes: new Uint8Array(), content: new Uint8Array(), children: [] };
@@ -63,5 +63,12 @@ describe('names and requests', () => {
         expect(text).toContain('Requested extensions (0):');
         expect(renderRequest({ subject: { rdns: [], der: new Uint8Array([0x30, 0x00]) }, subjectPublicKeyInfo: { kind: 'ed25519' }, signatureAlgorithm: { oid: '1.3.101.112' }, attributes: [], extensions: [] } as never))
             .toContain('Attributes: (none)');
+    });
+});
+
+describe('oidName', () => {
+    it('names a registered OID and falls back to the dotted form', () => {
+        expect(oidName('1.3.101.112')).toBe('Ed25519');
+        expect(oidName('1.2.3.4.5')).toBe('1.2.3.4.5');
     });
 });

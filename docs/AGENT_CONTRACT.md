@@ -24,7 +24,7 @@ Success:
 Failure:
 
 ```json
-{"ok":false,"command":"chain verify","error":{"code":"E_VERIFY_FAILED","message":"…","reasons":[{"code":"PKI_REASON_REVOKED","path":"crl", "…":"…"}]},"diagnostics":[]}
+{"ok":false,"command":"chain verify","error":{"code":"E_VERIFY_FAILED","message":"…","reasons":[{"code":"PKI_REASON_REVOKED","path":"crls[0]", "…":"…"}]},"diagnostics":[]}
 ```
 
 | Field | Present | Meaning |
@@ -47,7 +47,7 @@ Command-specific success fields (`valid`, `pathLength`, `output`, `bytes` — th
 | `E_INPUT` | 1 | A spec, label or value is unacceptable; a key does not belong to its certificate |
 | `E_PARSE` | 1 | The bytes are not the DER, PEM or JSON they claim to be |
 | `E_IO` | 1 | Filesystem failure, including a refused overwrite (`remedy: --overwrite`) |
-| `E_SECURITY` | 1 | A policy refusal: SHA-1, a legacy PKCS#12 cipher or MAC |
+| `E_SECURITY` | 1 | A policy refusal: SHA-1 read without `--allow-sha1`, a legacy PKCS#12 cipher or MAC (asking to produce SHA-1 without the flag is `E_USAGE`) |
 | `E_LIMIT` | 1 | A bound was exceeded: `detail.limit` names it as `pkinative limits` does (`maxDepth`, `maxInputBytes`, `maxContentSize`; `fixed` for a cap no flag lifts), `detail.flag` and `remedy` name the flag that raises it |
 | `E_UNSUPPORTED` | 1 | Algorithm, key or structure not supported |
 | `E_CRYPTO` | 1 | Web Crypto could not run the operation |
@@ -57,7 +57,7 @@ Command-specific success fields (`valid`, `pathLength`, `output`, `bytes` — th
 | `E_CHECK_FAILED` | 1 | A check returned reasons, or `--strict` escalated a warning |
 | `E_RUNTIME` | 1 | Anything else; the fuzz suite holds that no input reaches it |
 
-`pkinative explain <code>` explains any class or engine code; `pkinative schema errors` gives the whole 57 → 13 mapping.
+`pkinative explain <code>` explains any class or engine code; `pkinative schema errors` gives the whole 58 → 13 mapping.
 
 ## 4. The wire form
 
@@ -69,7 +69,7 @@ The CLI adds nothing to an engine result except where it is a CLI view: `key` an
 | Flag | Effect |
 |---|---|
 | `--summary` | The command's minimal JSON shape (codes instead of full reasons, names instead of objects) |
-| `--fields a,b.c` | Keep only these dot-paths; a segment on an array maps over it; unknown paths are omitted |
+| `--fields a,b.c` | Keep only these dot-paths; a segment on an array maps over it; unknown paths are omitted — under an array, a path no element has is omitted, and an element without a path another element has is `null`, so indices line up |
 | (default under `--json`) | Compact JSON, no indentation; `--pretty` indents |
 | `--quiet` | No text notes or diagnostics on stderr (the envelope still carries diagnostics) |
 
@@ -78,6 +78,9 @@ The CLI adds nothing to an engine result except where it is a CLI view: `key` an
 - Time: `--at <ISO 8601 | epoch ms | now>`, UTC unless zoned. Pin it for reproducible verdicts.
 - Secrets: `PKINATIVE_PASSWORD`, `--password-file` or `--password-stdin` — never a flag value (refused, exit 2).
 - `--dry-run` validates every input and writes nothing.
+- A flag's `"default"` in the manifest is the fixed value leaving it out stands for; it is also in [`docs/assets/surface.json`](https://github.com/Nizoka/pkinative-cli/blob/main/docs/assets/surface.json) (`structured.flagDefaults`; global flags under `global.`), the release's whole command surface as one file. The help writes the same value `(default X)`, and a test holds the two to each other; the 22 limits are stated by `pkinative limits` instead. A flag without a `"default"` has no fixed one: the help says `(default: …)` for a behaviour or a value that depends on something else (stdout, the positional, another flag such as `--key-id` for `--alg`, the key, the input), and `--format` is `text` unless `--json` or a config file says otherwise. A config file's `encoding` key replaces the `--encoding` default.
+- Post-quantum: a key `kind` may be `ml-dsa-44|65|87`, `slh-dsa-…` (twelve sets) or `ml-kem-512|768|1024`. An ML-DSA signature is verified where the host verifies it; otherwise `E_UNSUPPORTED` with `pkiCode: "PKI_CRYPTO_KEY_UNSUPPORTED"` (a `verify-signature`, `chain validate`) or `E_VERIFY_FAILED` with the reason `PKI_REASON_SIGNATURE_NOT_CHECKED` (`chain verify`): run on another Node.js line, never conclude the signature is bad. Signing with an ML-DSA key is `E_UNSUPPORTED`; an encrypted one is named from the certificate or public key the command has, and without one `E_USAGE` asks for a `--key-type` no ML-DSA key has; one inside a PKCS#12 file is the reason `PKI_REASON_PKCS12_KEY_UNSUPPORTED`.
+- `PKINATIVE_DEBUG=1` adds a stack trace to stderr for an unexpected `E_RUNTIME` only: every other class names its cause.
 - `--help` is text for people, whatever `--json` says, and `--version --json` is one JSON object on stdout; neither writes an envelope on stderr. The machine form of every command, flag and operand is `pkinative schema manifest`.
 - Each flag is given once unless the manifest marks it `repeatable`; a subcommand takes at most `operands.max` positional arguments. Anything else is exit 2, so a verdict never depends on argument order.
 - Specs (`cert create`, `csr create`, `asn1 encode`, `cert encode`) are JSON files or stdin (`-`); their schemas: `pkinative schema cert-spec | csr-spec | asn1-spec | cert-encode-spec` (one `$defs` entry per `cert encode` structure).

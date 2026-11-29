@@ -10,7 +10,7 @@ It is a thin, strict front end: every PKI decision is the engine's; the CLI read
 3. **Offline.** No socket, no fetch, no DNS. Revocation evidence and time-stamps are files.
 4. **Secrets.** Never accept a password on argv; never print, log or envelope key material; `key`/`p12` reports are allow-list views (`src/utils/key-views.ts`).
 5. **Process contract.** stdout carries the artefact or the report; stderr carries diagnostics and the single `--json` envelope; exit 0 success, 1 failure, 2 usage, 130/143 signals.
-6. **Errors.** Every engine call runs inside `guard()`/`guardAsync()` (`src/utils/pkierr.ts`): the 57 `PKI_*` codes map to 13 `E_*` classes with the engine code verbatim in `pkiCode`. A new `E_RUNTIME` in the fuzz suite is a bug.
+6. **Errors.** Every engine call runs inside `guard()`/`guardAsync()` (`src/utils/pkierr.ts`): the 58 `PKI_*` codes map to 13 `E_*` classes with the engine code verbatim in `pkiCode`. A new `E_RUNTIME` in the fuzz suite is a bug.
 7. **Writes.** Through `writeOutput` only: exclusive (`lstat` + `wx`) by default, atomic (temp + rename) with `--overwrite`, removed on a signal.
 8. **Strict TypeScript.** `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, no `any`, no non-null assertion, no `console.*` in `src/`, relative imports with `.js`.
 9. **100 % coverage** on statements, branches, functions and lines; a branch no input can reach is removed, not excused.

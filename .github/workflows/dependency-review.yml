@@ -15,6 +15,14 @@ name: Dependency Review
 # (scripts/data/lint-python-requirements.txt): pkilint and its dependencies
 # run unmodified in CI over the certificates the CLI creates and never ship
 # (MIT-0, MPL-2.0 and public-domain files among them), so each is named.
+# The REUSE tool and python-debian, the one dependency of it under the GPL,
+# run the same way in the `workflow lint` job of ci.yml
+# (scripts/data/reuse-requirements.txt): never shipped, never linked, so their
+# copyleft never reaches a user. Exempted by name, as in pkinative: a GPL
+# package anywhere else still fails this check. caniuse-lite is a data
+# table under CC-BY-4.0 in the tree of Jazzer.js, the fuzzing engine pinned in
+# .clusterfuzzlite/engine/ (ADR 0008): installed only inside the fuzzing
+# image, never shipped, so it is named alone rather than allowing CC-BY-4.0.
 #
 # Needs the repository's Dependency graph enabled (Settings → Code security).
 
@@ -41,7 +49,7 @@ jobs:
 
     steps:
       - name: Harden the runner
-        uses: step-security/harden-runner@e14015d583714f6e62063499dc959a02595150a1 # v2.21.1
+        uses: step-security/harden-runner@dc2769abcc0fcfbadfc1df54081c1608579ef6b2 # v2.22.2
         with:
           egress-policy: block
           allowed-endpoints: >
@@ -51,7 +59,7 @@ jobs:
             api.deps.dev:443
 
       - name: Checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
@@ -76,5 +84,8 @@ jobs:
             pkg:pypi/pkilint,
             pkg:pypi/cffi,
             pkg:pypi/iso4217,
-            pkg:pypi/publicsuffixlist
+            pkg:pypi/publicsuffixlist,
+            pkg:pypi/reuse,
+            pkg:pypi/python-debian,
+            pkg:npm/caniuse-lite
           comment-summary-in-pr: on-failure

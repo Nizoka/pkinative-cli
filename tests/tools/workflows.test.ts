@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 // ── Workflow, supply-chain and contributor invariants ─────────────────
@@ -70,8 +70,8 @@ describe('every workflow', () => {
     it('is exactly the expected set of workflow files', () => {
         // A new workflow is a new holder of tokens; it arrives with its own assertions here.
         expect(workflowFiles).toEqual([
-            'audit.yml', 'ci.yml', 'codeql.yml', 'conformance.yml', 'dependency-review.yml', 'docs.yml',
-            'node-current.yml', 'publish.yml', 'sample-regression.yml', 'scorecard.yml',
+            'audit.yml', 'bench.yml', 'ci.yml', 'codeql.yml', 'conformance.yml', 'dependency-review.yml', 'docs.yml',
+            'fuzz.yml', 'mutation.yml', 'publish.yml', 'sample-regression.yml', 'scorecard.yml',
         ]);
     });
 
@@ -125,13 +125,13 @@ describe('every workflow', () => {
 
     it('blocks egress on every job whose endpoints are known', () => {
         const blocking: Record<string, string[]> = {
+            // conformance.yml runs on Windows and macOS too, where the vendor supports audit only (as pkinative's).
             'publish.yml': ['guard', 'build', 'publish', 'attest'],
             'audit.yml': ['audit'],
-            'conformance.yml': ['conformance'],
+            'bench.yml': ['bench'],
             'sample-regression.yml': ['sample-regression'],
             'dependency-review.yml': ['dependency-review'],
             'docs.yml': ['verify', 'npm-drift'],
-            'node-current.yml': ['node-current'],
         };
         for (const [f, jobs] of Object.entries(blocking)) {
             const steps = jobSteps(readWorkflow(f));
@@ -162,11 +162,22 @@ describe('the main ruleset', () => {
     it('requires exactly the checks the blocking workflows report, all from GitHub Actions, none path-filtered', () => {
         // Both directions: a required context nothing reports blocks every
         // pull request; a blocking job nobody requires is advisory in fact.
-        const blocking = ['ci.yml', 'conformance.yml', 'sample-regression.yml', 'dependency-review.yml'].flatMap(reported).filter((n) => n !== 'runtimes');
+        // Every job of these four is blocking, `runtimes` and `compat-previous` included (as in pkinative).
+        const blocking = ['ci.yml', 'conformance.yml', 'sample-regression.yml', 'dependency-review.yml'].flatMap(reported);
         expect(required.map((c) => c.context).sort()).toEqual(blocking.sort());
         for (const c of required) expect(c.integration_id, c.context).toBe(15368);
         for (const f of ['ci.yml', 'conformance.yml', 'sample-regression.yml', 'dependency-review.yml', 'codeql.yml']) {
             expect(readWorkflow(f), f).not.toMatch(/^\s+paths(-ignore)?:/m);
+        }
+    });
+
+    it('requires no check of the advisory workflows: fuzz, mutation, bench, docs, audit, scorecard', () => {
+        // Advisory by a ruleset that does not name them, never by a
+        // continue-on-error that would paint a red run green.
+        const contexts = new Set(required.map((c) => c.context));
+        for (const f of ['fuzz.yml', 'mutation.yml', 'bench.yml', 'docs.yml', 'audit.yml', 'scorecard.yml']) {
+            for (const name of reported(f)) expect(contexts.has(name), `${f} › ${name}`).toBe(false);
+            expect(readWorkflow(f), f).not.toMatch(/^\s+continue-on-error:/m);
         }
     });
 
@@ -194,16 +205,22 @@ describe('the main ruleset', () => {
 describe('ci.yml', () => {
     const ci = readWorkflow('ci.yml');
 
-    it('runs on every push and pull request, on three platforms and two Node lines', () => {
+    it('runs on every push and pull request, on three platforms and every LTS line engines.node names', () => {
         expect(ci).toMatch(/^on:\s*\n\s+push:\s*\n\s+branches: \[main, master\]\s*\n\s+pull_request:\s*\n\s+branches: \[main, master\]\s*$/m);
         expect(ci).toMatch(/^ {2}ci:\s*\n\s+name: \$\{\{ matrix\.name \}\}/m);
-        expect(reported('ci.yml').sort()).toEqual(['ci (22)', 'ci (24)', 'macos', 'runtimes', 'windows', 'workflow lint']);
+        expect(reported('ci.yml').sort()).toEqual(['ci (22)', 'ci (24)', 'ci (26)', 'compat-previous', 'macos', 'runtimes', 'windows', 'workflow lint']);
         const pinned = readText('.nvmrc').trim();
         expect(ci).toMatch(new RegExp(`name: 'ci \\(${pinned}\\)', os: ubuntu-latest, node-version: ${pinned},`));
+        // One Linux leg per even (LTS) line of engines.node, and no advisory Current-line workflow beside them.
+        const engines = (JSON.parse(readText('package.json')) as { engines: { node: string } }).engines.node;
+        const lts = engines.split('||').map((range) => Number(/\d+/.exec(range)?.[0])).filter((n) => n % 2 === 0);
+        expect(lts).toEqual([22, 24, 26]);
+        for (const line of lts) expect(ci, `Node.js ${String(line)}`).toMatch(new RegExp(`name: 'ci \\(${String(line)}\\)', os: ubuntu-latest, node-version: ${String(line)},`));
+        expect(workflowFiles).not.toContain('node-current.yml');
     });
 
     it('requires the PowerShell completion suite on every leg (REQUIRE_PWSH)', () => {
-        for (const leg of ['ci (22)', 'ci (24)', 'windows', 'macos']) expect(ci, leg).toMatch(new RegExp(`name: '?${leg.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')}'?,[^\n]*pwsh: '1'`));
+        for (const leg of ['ci (22)', 'ci (24)', 'ci (26)', 'windows', 'macos']) expect(ci, leg).toMatch(new RegExp(`name: '?${leg.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')}'?,[^\n]*pwsh: '1'`));
         expect(jobBody(ci, 'ci')).toMatch(/REQUIRE_PWSH: \$\{\{ matrix\.pwsh \}\}\s*\n\s+run: npx tsx scripts\/gate\.ts --ci --require-all/);
         expect(readWorkflow('conformance.yml')).toMatch(/REQUIRE_PWSH: '1'/);
     });
@@ -227,8 +244,40 @@ describe('ci.yml', () => {
         expect(job).toMatch(/min-severity: medium/);
         expect(job).toMatch(/ACTIONLINT_SHA256: [0-9a-f]{64}\s*$/m);
         expect(job.indexOf('sha256sum --check --strict')).toBeLessThan(job.indexOf('/actionlint" -color'));
-        expect(job).toMatch(/REUSE_VERSION: \d+\.\d+\.\d+/);
-        expect(job).toContain('reuse lint');
+    });
+
+    it('runs reuse lint from a requirements file pinned by hash, with nothing built and nothing resolved', () => {
+        // As pkinative's workflow lint: a Python tool is not a dev dependency,
+        // so it is installed with every file by digest, no dependency
+        // resolution and no source build.
+        const job = jobBody(ci, 'workflow-lint');
+        expect(job).toMatch(/pip install --require-hashes --no-deps --only-binary :all: -r scripts\/data\/reuse-requirements\.txt/);
+        expect(job.indexOf('pip install --require-hashes')).toBeLessThan(job.indexOf('/reuse" lint'));
+        expect(job).not.toMatch(/pipx|pip install reuse|REUSE_VERSION/);
+        const requirements = readText('scripts', 'data', 'reuse-requirements.txt');
+        const blocks = requirements.split('\n').filter((l) => /^[a-z]/.test(l));
+        expect(blocks.some((l) => /^reuse==\d+\.\d+\.\d+ \\$/.test(l))).toBe(true);
+        for (const block of blocks) expect(block, block).toMatch(/^[a-z0-9.-]+==[0-9][0-9a-z.]* \\$/);
+        const pins = requirements.split('\n').filter((l) => l.trim() !== '' && !l.startsWith('#') && !/^[a-z]/.test(l));
+        expect(pins.length).toBeGreaterThanOrEqual(blocks.length);
+        for (const pin of pins) expect(pin, pin).toMatch(/^ {4}--hash=sha256:[0-9a-f]{64}(?: \\)?$/);
+    });
+
+    it('runs the previous release\'s suite against the current sources and build, with the tag fetched anonymously', () => {
+        const job = jobBody(ci, 'compat-previous');
+        expect(job).toMatch(/^ {4}name: compat-previous\s*$/m);
+        expect(job).toMatch(/persist-credentials: false/);
+        const fetch = job.indexOf('TAG=$(npx tsx scripts/run-compat.ts --print-tag)');
+        const build = job.indexOf('run: npm run build');
+        const run = job.indexOf('run: npm run compat:previous');
+        expect(fetch).toBeGreaterThan(job.indexOf('npm ci --ignore-scripts'));
+        expect(job).toContain('git fetch --no-tags --depth=1 origin "+refs/tags/${TAG}:refs/tags/${TAG}"');
+        // The archived built-binary suite needs dist/: built before the run, or it would skip.
+        expect(build).toBeGreaterThan(fetch);
+        expect(run).toBeGreaterThan(build);
+        expect(job).not.toMatch(/continue-on-error/);
+        expect(required.map((c) => c.context)).toContain('compat-previous');
+        expect((JSON.parse(readText('package.json')) as { scripts: Record<string, string> }).scripts['compat:previous']).toBe('npx tsx scripts/run-compat.ts');
     });
 });
 
@@ -261,17 +310,36 @@ describe('conformance.yml and sample-regression.yml', () => {
         expect(conformance.indexOf('run: npm run build')).toBeLessThan(conformance.indexOf('npx vitest run tests/interop tests/integration'));
     });
 
-    it('install both certificate linters pinned, in conformance and in the publish build, and require them', () => {
+    it('report the three checks the ruleset requires, on three platforms, with OpenSSL 3 on macOS', () => {
+        const conformance = readWorkflow('conformance.yml');
+        expect(conformance).toMatch(/^ {2}conformance:\s*\n\s+name: \$\{\{ matrix\.name \}\}/m);
+        expect(reported('conformance.yml').sort()).toEqual(['conformance', 'conformance-macos', 'conformance-windows']);
+        for (const os of ['ubuntu-latest', 'windows-latest', 'macos-latest']) expect(conformance, os).toContain(`os: ${os}`);
+        expect(jobBody(conformance, 'conformance')).toMatch(/if: runner\.os == 'macOS'[\s\S]*brew --prefix openssl@3/);
+        // The Windows runner's default shell is PowerShell: the version record is bash, said so.
+        expect(conformance).toMatch(/- name: Record tool versions\s*\n\s+shell: bash/);
+    });
+
+    it('install both certificate linters pinned, in conformance (Linux) and in the publish build, and require them there', () => {
         for (const [file, job] of [['conformance.yml', 'conformance'], ['publish.yml', 'build']] as const) {
             const body = jobBody(readWorkflow(file), job);
             expect(body, file).toMatch(/ZLINT_SHA256: [0-9a-f]{64}/);
             expect(body.indexOf('sha256sum --check --strict'), file).toBeLessThan(body.indexOf('tar -xzf'));
             expect(body, file).toContain('pip install --require-hashes --no-deps --only-binary :all: -r scripts/data/lint-python-requirements.txt');
-            expect(body, file).toMatch(/ZLINT: \$\{\{ runner\.temp \}\}\/zlint_3\.7\.2_Linux_x86_64\/zlint/);
-            expect(body, file).toMatch(/PKILINT_PYTHON: \$\{\{ runner\.temp \}\}\/lint-python\/bin\/python/);
-            expect(body, file).toMatch(/^\s*files\.pythonhosted\.org:443\s*$/m);
         }
-        expect(readWorkflow('conformance.yml')).toMatch(/REQUIRE_LINT: '1'/);
+        const publishBuild = jobBody(readWorkflow('publish.yml'), 'build');
+        expect(publishBuild).toMatch(/ZLINT: \$\{\{ runner\.temp \}\}\/zlint_3\.7\.2_Linux_x86_64\/zlint/);
+        expect(publishBuild).toMatch(/PKILINT_PYTHON: \$\{\{ runner\.temp \}\}\/lint-python\/bin\/python/);
+        expect(publishBuild).toMatch(/^\s*files\.pythonhosted\.org:443\s*$/m);
+        // conformance.yml: the pinned Linux builds on the Linux leg, their paths through GITHUB_ENV, and REQUIRE_LINT there only.
+        const conformance = jobBody(readWorkflow('conformance.yml'), 'conformance');
+        for (const step of (jobSteps(readWorkflow('conformance.yml')).get('conformance') ?? []).filter((s) => /Install (zlint|pkilint)/.test(s))) {
+            expect(step).toMatch(/^\s+if: runner\.os == 'Linux'\s*$/m);
+        }
+        expect(conformance).toContain('echo "ZLINT=${RUNNER_TEMP}/zlint_${ZLINT_VERSION}_Linux_x86_64/zlint" >> "$GITHUB_ENV"');
+        expect(conformance).toContain('echo "PKILINT_PYTHON=${RUNNER_TEMP}/lint-python/bin/python" >> "$GITHUB_ENV"');
+        expect(conformance).toMatch(/- \{ name: conformance, os: ubuntu-latest, lint: '1' \}/);
+        expect(conformance).toMatch(/REQUIRE_LINT: \$\{\{ matrix\.lint \}\}/);
         expect(readText('scripts', 'data', 'lint-python-requirements.txt')).toMatch(/^pkilint==\d+\.\d+\.\d+ \\$/m);
     });
 
@@ -390,6 +458,48 @@ describe('publish.yml', () => {
         for (const f of ['.tgz', '.cdx.json', '.spdx.json', '.toolchain.cdx.json', '.sigstore.json']) expect(attest).toContain(`"pkinative-cli-\${VERSION}${f}"`);
         expect(publish).not.toMatch(/gh release (create|edit|delete)/);
     });
+
+    const attach = (): string => (jobs.get('attest') ?? []).find((s) => s.includes('gh release upload')) ?? '';
+    const SIX = [...['.tgz', '.cdx.json', '.spdx.json', '.toolchain.cdx.json', '.sigstore.json'].map((f) => `"pkinative-cli-\${VERSION}${f}"`), '"SHA256SUMS"'];
+
+    it('attaches the five attested files and a SHA256SUMS of them, written after the bundle', () => {
+        const step = attach();
+        expect(step).toMatch(/sha256sum \\\n(?:\s+"pkinative-cli-\$\{VERSION\}[^"]+" \\\n){4}\s+"pkinative-cli-\$\{VERSION\}\.sigstore\.json" > SHA256SUMS/);
+        expect(step.indexOf('cp "${BUNDLE}"')).toBeLessThan(step.indexOf('> SHA256SUMS'));
+        const upload = step.slice(step.indexOf('gh release upload'));
+        expect([...upload.matchAll(/"(?:pkinative-cli-\$\{VERSION\}\.[a-z.]+|SHA256SUMS)"/g)].map((m) => m[0])).toEqual(SIX);
+        expect(upload).toContain('--clobber --repo "${GITHUB_REPOSITORY}"');
+    });
+
+    it('fails the run when the release cannot be read, and never skips the upload in silence (pkinative #14)', () => {
+        const step = attach();
+        expect(step).toMatch(/if ! gh release view "v\$\{VERSION\}" --repo "\$\{GITHUB_REPOSITORY\}" --json tagName --jq \.tagName; then\s*\n\s+echo "::error::[^\n]+\n\s+exit 1\s*\n\s+fi/);
+        expect(step).not.toMatch(/::notice::|::warning::/);
+        expect(step).not.toMatch(/gh release view[^\n]*(?:>\s*\/dev\/null|2>&1)/);
+        expect(step).not.toMatch(/\belse\b/);
+        expect(step.indexOf('exit 1')).toBeLessThan(step.indexOf('gh release upload'));
+    });
+
+    it('reads the six names back from the release and holds the served files to the build digest and to SHA256SUMS', () => {
+        const steps = jobs.get('attest') ?? [];
+        const upload = steps.findIndex((s) => s.includes('gh release upload'));
+        const check = steps.findIndex((s) => s.includes('name: Check the files the release carries'));
+        expect(upload).toBeGreaterThan(-1);
+        expect(check).toBe(upload + 1);
+        const body = steps[check] ?? '';
+        // EXPECTED names the same six as the upload, then the loop fetches the tarball and SHA256SUMS.
+        expect([...body.matchAll(/"(?:pkinative-cli-\$\{VERSION\}\.[a-z.]+|SHA256SUMS)"/g)].map((m) => m[0])).toEqual([...SIX, SIX[0], '"SHA256SUMS"']);
+        expect(body).toContain("--json assets --jq '.assets[].name'");
+        expect(body).toMatch(/if \[ "\$\{ATTACHED\}" != "\$\{EXPECTED\}" \]; then\s*\n\s+echo "::error::[^\n]+\n[^\n]+\n\s+exit 1/);
+        expect(body).toContain('"https://github.com/${GITHUB_REPOSITORY}/releases/download/v${VERSION}/${FILE}"');
+        expect(body).toMatch(/curl --fail [^\n]*--proto '=https'/);
+        expect(body).not.toMatch(/curl[^\n]*(?:GH_TOKEN|Authorization)/);
+        expect(body).toContain('echo "${SHA256}  ${RUNNER_TEMP}/served/pkinative-cli-${VERSION}.tgz" | sha256sum --check --strict');
+        expect(body).toContain('cmp "${RUNNER_TEMP}/served/SHA256SUMS" SHA256SUMS');
+        // The download hosts the release URL redirects to.
+        const harden = steps[0] ?? '';
+        for (const host of ['release-assets.githubusercontent.com:443', 'objects.githubusercontent.com:443', 'uploads.github.com:443']) expect(harden, host).toContain(host);
+    });
 });
 
 // ── Dependency hygiene and contributor defaults ──────────────────────
@@ -400,10 +510,18 @@ describe('dependency review, audit and defaults', () => {
         expect(review).toMatch(/fail-on-severity:\s*high/);
         expect(review).toMatch(/allow-licenses:\s*MIT, ISC, BSD-2-Clause, BSD-3-Clause, Apache-2.0, 0BSD, CC0-1.0, Unlicense, BlueOak-1.0.0, Python-2.0\s*$/m);
         expect(review).not.toMatch(/allow-licenses:.*MPL/);
-        // Every per-package exemption is either Vitest's bundler (npm) or a pinned line of the CI-only Python linter (pypi): nothing that ships.
-        const pinned = readText('scripts', 'data', 'lint-python-requirements.txt');
+        // Every per-package exemption is either Vitest's bundler (npm) or a pinned line of a CI-only Python tool (pypi):
+        // the certificate linter, or reuse and its GPL dependency (workflow lint). Nothing that ships.
+        const pinned = `${readText('scripts', 'data', 'lint-python-requirements.txt')}\n${readText('scripts', 'data', 'reuse-requirements.txt')}`;
+        for (const name of ['reuse', 'python-debian']) expect(review).toContain(`pkg:pypi/${name}`);
+        // One more npm name: caniuse-lite, in the lockfile of the fuzzing engine only (never in the package's).
+        const engineLock = readText('.clusterfuzzlite', 'engine', 'package-lock.json');
+        const rootDeps = Object.keys((JSON.parse(readText('package.json')) as { devDependencies?: Record<string, string> }).devDependencies ?? {});
         for (const m of review.matchAll(/pkg:(npm|pypi)\/([a-z0-9-]+)/g)) {
-            if (m[1] === 'npm') expect(m[2], m[0]).toMatch(/^lightningcss/);
+            if (m[1] === 'npm' && m[2] === 'caniuse-lite') {
+                expect(engineLock).toContain('"node_modules/caniuse-lite"');
+                expect(rootDeps).not.toContain('caniuse-lite');
+            } else if (m[1] === 'npm') expect(m[2], m[0]).toMatch(/^lightningcss/);
             else expect(pinned, m[0]).toMatch(new RegExp(`^${m[2] ?? ''}==`, 'mi'));
         }
         expect([...review.matchAll(/pkg:npm\/(lightningcss[a-z0-9-]*)/g)].map((m) => m[1]).every((p) => (p ?? '').startsWith('lightningcss'))).toBe(true);
@@ -421,8 +539,11 @@ describe('dependency review, audit and defaults', () => {
         expect(readText('.node-version').trim()).toBe(readText('.nvmrc').trim());
         expect(readText('.gitattributes')).toMatch(/^\* text=auto eol=lf$/m);
         const blocks = readText('.github', 'dependabot.yml').split(/^ {2}- package-ecosystem: /m).slice(1);
-        expect(blocks.map((b) => b.split('\n')[0]?.trim()).sort()).toEqual(['github-actions', 'npm']);
+        // npm twice: the package, and the fuzzing engine pinned under .clusterfuzzlite/engine; docker: its base image.
+        expect(blocks.map((b) => b.split('\n')[0]?.trim()).sort()).toEqual(['docker', 'github-actions', 'npm', 'npm']);
         for (const block of blocks) expect(Number(/cooldown:\s*\n\s+default-days: (\d+)/.exec(block)?.[1])).toBeGreaterThanOrEqual(7);
+        expect(blocks.find((b) => b.startsWith('docker'))).toMatch(/directory: \/\.clusterfuzzlite\s*$/m);
+        expect(blocks.some((b) => b.startsWith('npm') && /directory: \/\.clusterfuzzlite\/engine\s*$/m.test(b))).toBe(true);
     });
 
     it('declares one runtime dependency, public access with provenance, and a bin', () => {
@@ -433,5 +554,81 @@ describe('dependency review, audit and defaults', () => {
         expect(pkg['bin']).toEqual({ pkinative: './dist/cli.cjs' });
         // A command-line tool with no programmatic entry point: require('pkinative-cli') must fail, not run the CLI.
         for (const field of ['main', 'module', 'exports', 'types']) expect(pkg[field], field).toBeUndefined();
+    });
+});
+
+// ── The advisory workflows: mutation, fuzz, bench ────────────────────
+
+describe('mutation.yml', () => {
+    const mutation = readWorkflow('mutation.yml');
+    /** The body of every `run: |` block of the workflow. */
+    const runBlocks = [...mutation.matchAll(/^( +)run: \|\s*\n((?:\1 {2,}[^\n]*\n|\s*\n)+)/gm)].map((m) => m[2] ?? '');
+
+    it('runs on pull requests and on demand, never on a schedule', () => {
+        expect(mutation).toMatch(/^on:\s*\n\s+pull_request:\s*\n\s+branches: \[main, master\]\s*\n\s+workflow_dispatch:\s*\n\s+inputs:\s*\n\s+files:/m);
+        expect(mutation).not.toMatch(/^\s+schedule:/m);
+    });
+
+    it('mutates exactly the src/ files the pull request adds or modifies', () => {
+        // The checkout of a pull request is its merge commit: the first parent is the base branch.
+        expect(mutation).toMatch(/^\s+fetch-depth: 2\s*$/m);
+        expect(mutation).toContain("git diff --name-only --diff-filter=AMR HEAD^1 HEAD -- 'src/*.ts' 'src/**/*.ts'");
+        expect(mutation).toContain('npx tsx scripts/mutate.ts --files "${FILES}"');
+        expect(mutation).toMatch(/if: github\.event_name != 'pull_request' \|\| steps\.select\.outputs\.files != ''/);
+    });
+
+    it('passes the event and the dispatch input through the environment, never into a script', () => {
+        expect(runBlocks.length).toBeGreaterThanOrEqual(2);
+        for (const block of runBlocks) expect(block, block).not.toContain('${{');
+        expect(mutation).toMatch(/^\s+EVENT_NAME: \$\{\{ github\.event_name \}\}\s*$/m);
+        expect(mutation).toMatch(/^\s+INPUT_FILES: \$\{\{ inputs\.files \}\}\s*$/m);
+    });
+});
+
+describe('fuzz.yml and .clusterfuzzlite/', () => {
+    const fuzz = readWorkflow('fuzz.yml');
+
+    it('builds and runs the targets with ClusterFuzzLite: five minutes a pull request, thirty a week', () => {
+        expect([...jobSteps(fuzz).keys()]).toEqual(['code-change', 'batch']);
+        expect(jobBody(fuzz, 'code-change')).toMatch(/if: github\.event_name == 'pull_request'/);
+        expect(jobBody(fuzz, 'code-change')).toMatch(/fuzz-seconds: 300\s*\n\s+mode: code-change/);
+        expect(jobBody(fuzz, 'batch')).toMatch(/fuzz-seconds: 1800\s*\n\s+mode: batch/);
+        expect(fuzz).toMatch(/schedule:\s*\n(?:\s*#[^\n]*\n)*\s*- cron:/);
+        for (const m of fuzz.matchAll(/uses: (google\/clusterfuzzlite\/actions\/[a-z_]+)@[0-9a-f]{40} # v1$/gm)) expect(m[1]).toMatch(/build_fuzzers|run_fuzzers/);
+        // security-events: write on the one job that uploads a SARIF, nowhere else.
+        expect([...fuzz.matchAll(/security-events: write/g)]).toHaveLength(1);
+        expect(jobBody(fuzz, 'code-change')).toMatch(/output-sarif: true/);
+    });
+
+    it('keeps Jazzer.js out of the manifest: an isolated package with one exact version and its own lockfile, a base image pinned by digest', () => {
+        const engine = JSON.parse(readText('.clusterfuzzlite', 'engine', 'package.json')) as { private?: boolean; dependencies?: Record<string, string> };
+        expect(engine.private).toBe(true);
+        expect(Object.entries(engine.dependencies ?? {})).toEqual([['@jazzer.js/core', expect.stringMatching(/^\d+\.\d+\.\d+$/)]]);
+        expect(existsSync(join(ROOT, '.clusterfuzzlite', 'engine', 'package-lock.json'))).toBe(true);
+        const pkg = JSON.parse(readText('package.json')) as { devDependencies?: Record<string, string> };
+        expect(Object.keys(pkg.devDependencies ?? {}).some((d) => d.startsWith('@jazzer.js'))).toBe(false);
+        expect(readText('.clusterfuzzlite', 'Dockerfile')).toMatch(/^FROM gcr\.io\/oss-fuzz-base\/base-builder-javascript:ubuntu-24-04@sha256:[0-9a-f]{64}$/m);
+        expect(readText('.clusterfuzzlite', 'project.yaml')).toMatch(/^language: javascript$[\s\S]*^base_os_version: ubuntu-24-04$/m);
+        const build = readText('.clusterfuzzlite', 'build.sh');
+        expect(build).toContain('npm ci --ignore-scripts');
+        expect(build).toContain('(cd .clusterfuzzlite/engine && npm ci --ignore-scripts)');
+        // The base image ships Node.js 20, below `engines`: the strict engine check of .npmrc is lifted
+        // for the image's own install, and nowhere else (no workflow, no other script).
+        expect(build.match(/--engine-strict=false/g)).toHaveLength(1);
+        expect(build).toMatch(/^npm ci --ignore-scripts --engine-strict=false$/m);
+        expect(build).toContain("target: 'node20'");
+        for (const f of readdirSync(WORKFLOWS)) expect(readWorkflow(f), f).not.toContain('engine-strict=false');
+    });
+});
+
+describe('bench.yml', () => {
+    it('times the cold start of the BUILT CLI weekly, without a benchmark dependency', () => {
+        const bench = readWorkflow('bench.yml');
+        expect(bench).toMatch(/^on:\s*\n\s+schedule:\s*\n\s+(?:#[^\n]*\n\s+)*- cron: '[^']+'\s*\n\s+workflow_dispatch:\s*$/m);
+        expect(bench.indexOf('run: npm run build')).toBeLessThan(bench.indexOf('"dist/cli.cjs"'));
+        expect(bench).toContain('["--version"]');
+        expect(bench).toContain('["cert", "inspect", "tests/fixtures/pki/root.crt.pem", "--json"]');
+        expect(bench).toMatch(/if \(r\.status !== 0\) throw/);
+        expect(bench).not.toMatch(/npm (?:install|i) |npx (?!tsx)/);
     });
 });

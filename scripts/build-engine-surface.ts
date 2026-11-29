@@ -1,6 +1,7 @@
-// Writes tests/regression/engine-surface.json: every bullet of pkinative's
-// 1.0.0 CHANGELOG entry (docs/data/pkinative/changelog-1.0.0.md) mapped to the
-// CLI tests that exercise it, or to a typed waiver. "A release of the engine
+// Writes tests/regression/engine-surface.json: every bullet of each pkinative
+// CHANGELOG entry the CLI has adopted (docs/data/pkinative/changelog-<v>.md)
+// mapped to the CLI tests that exercise it, or to a typed waiver — the
+// "follow-through" a satellite must prove (pkinative ADR 0024). "A release of the engine
 // that the CLI's tests do not exercise is a release the CLI has not adopted."
 //   npx tsx scripts/build-engine-surface.ts [--check]
 
@@ -17,9 +18,11 @@ const KEYS = 'tests/commands/keys.test.ts';
 const SIG = 'tests/commands/signatures.test.ts';
 const ENC = 'tests/commands/encodings.test.ts';
 const META = 'tests/commands/meta.test.ts';
+const ENGINE11 = 'tests/commands/engine-1.1.test.ts';
+const ACERT = 'tests/commands/acert.test.ts';
 
-/** The decision for each bullet, by its 1-based position in the entry. */
-const MAP: Readonly<Record<number, Item>> = {
+/** The decision for each bullet of the 1.0.0 entry, by its 1-based position. */
+const MAP_1_0_0: Readonly<Record<number, Item>> = {
     1: { tests: [[KEYS, 'bounds the PBKDF2 work of a whole PKCS#12']] },
     2: { waiver: 'tested-upstream', note: 'crl check passes signatureVerified only when --issuer verified the CRL', tests: [[REV, 'checks a certificate against the CRL']] },
     3: { waiver: 'tested-upstream', note: 'cert check-name forwards --chain as CheckServerNameOptions.path', tests: [[CERT, 'checks DNS names, wildcards and IP addresses']] },
@@ -36,7 +39,7 @@ const MAP: Readonly<Record<number, Item>> = {
     14: { waiver: 'LIB', note: 'path and revocation rules inside the engine' },
     15: { waiver: 'LIB', note: 'parser differentials inside the engine' },
     16: { waiver: 'TOOLING', note: 'engine CVE-class corpus' },
-    17: { tests: [['tests/utils/pkierr.test.ts', 'maps exactly the 57 codes of the pinned registry'], ['tests/docs/surface.test.ts', 'reaches every one of the 294 exports']] },
+    17: { tests: [['tests/utils/pkierr.test.ts', 'maps exactly the 58 codes of the pinned registry'], ['tests/docs/surface.test.ts', 'reaches every one of the 329 exports']] },
     18: { tests: [['tests/utils/wire.test.ts', 'converts bigint, bytes, numbers and omits absent members']] },
     19: { tests: [['tests/docs/surface.test.ts', 'imports pkinative through core-bridge only']] },
     20: { tests: [[CERT, 'decodes a subjectDirectoryAttributes value']] },
@@ -66,7 +69,7 @@ const MAP: Readonly<Record<number, Item>> = {
     44: { waiver: 'LIB', note: 'lazy signature verification inside verifyCertificateChain' },
     45: { waiver: 'LIB', note: 'delegated responder timing inside checkOcspStatus' },
     46: { waiver: 'TOOLING', note: 'engine API snapshot classifier' },
-    47: { tests: [['tests/docs/surface.test.ts', 'vendors the v1.0.0 registries at schemaVersion 1']] },
+    47: { tests: [['tests/docs/surface.test.ts', 'vendors the pinned engine registries at schemaVersion 1']] },
     48: { waiver: 'LIB', note: 'verdict corrections inside the engine' },
     49: { waiver: 'DOCS', note: 'engine SECURITY.md' },
     50: { waiver: 'LIB', note: 'string diagnostics inside the engine' },
@@ -77,16 +80,65 @@ const MAP: Readonly<Record<number, Item>> = {
     55: { waiver: 'DOCS', note: 'engine prose' },
 };
 
-const bullets = changelogBullets(readFileSync('docs/data/pkinative/changelog-1.0.0.md', 'utf8'));
+/** The decision for each bullet of the 1.1.0 entry, by its 1-based position. */
+const MAP_1_1_0: Readonly<Record<number, Item>> = {
+    1: { waiver: 'TOOLING', note: 'engine test toolchain; the CLI closes the same advisories in its own lockfile' },
+    2: { waiver: 'tested-upstream', note: 'the CLI hook already resolves from $CLAUDE_PROJECT_DIR; agent-config refuses a relative one', tests: [['tests/tools/scripts.test.ts', 'refuses a family denied for one shell tool only, a single-tool matcher, a relative hook path and a broken hook']] },
+    3: { waiver: 'TOOLING', note: 'engine release workflow; the CLI ports the same checks to its publish.yml' },
+    4: { tests: [[ENGINE11, 'reports an unrecognised key algorithm as an info diagnostic, and keeps the key']] },
+    5: { tests: [[ENGINE11, 'verifies an ML-DSA signature where the host verifies it, and names the host otherwise'], [ENGINE11, 'names an ML-DSA private key and refuses to sign with it']] },
+    6: { tests: [[ENGINE11, 'reports the ML-DSA, SLH-DSA and ML-KEM key kinds']] },
+    7: { tests: [[ACERT, 'inspects an attribute certificate, PEM or DER'], [ACERT, 'verifies the AC signature against its issuer'], [ACERT, 'refuses a certificate that is not an attribute certificate']] },
+    8: { tests: [[ENGINE11, 'reads back a time-stamp request'], [ENGINE11, 'reads back an OCSP request with a nonce'], [ENGINE11, 'shows the requestor and the signature of a signed request, without verifying it']] },
+    9: { tests: [[SIG, 'escalates the warning of a SignedData under cms verify through the engine diagnostic sink (pkinative 1.1.0, audit F-26)'], [SIG, 'does not escalate a report without a warning']] },
+    10: { waiver: 'TOOLING', note: 'engine CI; the CLI adds ci (26) to its own matrix and ruleset' },
+    11: { waiver: 'TOOLING', note: 'engine CI' },
+    12: { waiver: 'TOOLING', note: 'engine CI; the CLI runs its own compat-previous' },
+    13: { waiver: 'TOOLING', note: 'engine CI' },
+    14: { waiver: 'TOOLING', note: 'engine tooling; the CLI emits docs/assets/surface.json for it' },
+    15: { waiver: 'DOCS', note: 'engine ADR; the CLI follows it (AGENTS.md)' },
+    16: { waiver: 'TOOLING', note: 'engine agent instructions' },
+    17: { waiver: 'TOOLING', note: 'engine CI' },
+    18: { waiver: 'DOCS', note: 'engine SECURITY.md' },
+    19: { waiver: 'DOCS', note: 'engine site' },
+    20: { waiver: 'DOCS', note: 'engine package metadata' },
+    21: { waiver: 'DOCS', note: 'engine site' },
+    22: { waiver: 'DOCS', note: 'engine guide' },
+    23: { waiver: 'TOOLING', note: 'engine Dependabot configuration' },
+    24: { waiver: 'LIB', note: 'argument checks inside the engine; the CLI passes typed values only' },
+    25: { tests: [[ENGINE11, 'forwards every engine flag as a boolean (pkinative 1.1.0 refuses text)']] },
+    26: { waiver: 'LIB', note: 'reason message text produced by the engine, printed unchanged' },
+    27: { waiver: 'DOCS', note: 'engine TSDoc and registries, re-vendored' },
+    28: { waiver: 'DOCS', note: 'engine prose' },
+    29: { waiver: 'LIB', note: 'frozen results inside the engine' },
+    30: { waiver: 'LIB', note: 'tsp request refuses a hash outside its --hash choices before the engine is called' },
+    31: { waiver: 'TOOLING', note: 'engine scripts and tests' },
+    32: { waiver: 'DOCS', note: 'engine prose' },
+    33: { waiver: 'DOCS', note: 'engine site' },
+    34: { waiver: 'DOCS', note: 'engine site' },
+    35: { waiver: 'DOCS', note: 'engine guides' },
+    36: { waiver: 'DOCS', note: 'engine site' },
+    37: { waiver: 'TOOLING', note: 'engine verify-docs rules' },
+};
+
+/** Every adopted entry, oldest first; the last one is the engine the CLI pins. */
+const ENTRIES: ReadonlyArray<{ readonly version: string; readonly map: Readonly<Record<number, Item>> }> = [
+    { version: '1.0.0', map: MAP_1_0_0 },
+    { version: '1.1.0', map: MAP_1_1_0 },
+];
+
 const doc = {
     $comment: 'Generated by scripts/build-engine-surface.ts; held by tests/regression/engine-surface.test.ts.',
-    engine: '1.0.0',
-    items: bullets.map((b, i) => {
-        const item = MAP[i + 1];
-        if (item === undefined) throw new Error(`bullet ${i + 1} has no decision: ${b.title}`);
-        const tests = 'tests' in item ? item.tests.map(([file, name]) => ({ file, name })) : undefined;
-        return { id: i + 1, section: b.section, bullet: b.title, ...('waiver' in item ? { waiver: item.waiver, note: item.note } : {}), ...(tests !== undefined ? { tests } : {}) };
-    }),
+    engine: (ENTRIES[ENTRIES.length - 1] as { version: string }).version,
+    entries: ENTRIES.map(({ version, map }) => ({
+        version,
+        items: changelogBullets(readFileSync(`docs/data/pkinative/changelog-${version}.md`, 'utf8')).map((b, i) => {
+            const item = map[i + 1];
+            if (item === undefined) throw new Error(`${version} bullet ${i + 1} has no decision: ${b.title}`);
+            const tests = 'tests' in item ? item.tests.map(([file, name]) => ({ file, name })) : undefined;
+            return { id: i + 1, section: b.section, bullet: b.title, ...('waiver' in item ? { waiver: item.waiver, note: item.note } : {}), ...(tests !== undefined ? { tests } : {}) };
+        }),
+    })),
 };
 const text = JSON.stringify(doc, null, 2) + '\n';
 const PATH = 'tests/regression/engine-surface.json';
@@ -97,5 +149,5 @@ if (process.argv.includes('--check')) {
     }
 } else {
     writeFileSync(PATH, text);
-    process.stdout.write(`wrote ${PATH} (${doc.items.length} items)\n`);
+    process.stdout.write(`wrote ${PATH} (${doc.entries.map((e) => `${e.version}: ${e.items.length}`).join(', ')} items)\n`);
 }

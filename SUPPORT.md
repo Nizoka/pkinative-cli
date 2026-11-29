@@ -55,6 +55,22 @@ Interested in contributing? Start with [CONTRIBUTING.md](./CONTRIBUTING.md) and 
 
 ## :sparkles: Sponsor
 
-If pkinative-cli saves you time or money, consider starring the repo or
-[sponsoring via GitHub Sponsors](https://github.com/sponsors/Nizoka). Every bit helps
-keep development sustainable.
+If pkinative-cli saves you time or money, three things keep its development sustainable:
+
+- **GitHub Sponsors** — [github.com/sponsors/Nizoka](https://github.com/sponsors/Nizoka), once or monthly.
+- **A Plika licence** — [plika.app](https://plika.app) is the personal-finance application of pkinative's author; buying a licence is another way to
+  fund the time spent on the *native* libraries. It is the purchase of that product, not a donation: it buys nothing in pkinative-cli, neither support nor priority.
+- **Bitcoin** — a donation to the address below.
+
+Starring the repository helps too.
+
+### Bitcoin
+
+Native SegWit (bech32, P2WPKH) on the Bitcoin mainnet:
+
+```text
+bc1q2yja00rn7rc2t4un667qsn0hld32dsapfh87rk
+```
+
+BIP-21 URI, for a wallet that opens links: [`bitcoin:bc1q2yja00rn7rc2t4un667qsn0hld32dsapfh87rk`](bitcoin:bc1q2yja00rn7rc2t4un667qsn0hld32dsapfh87rk).
+Copy the address from this file in the repository, and check its first and last characters in your wallet before you send: a donation is not refundable and buys nothing — neither support nor priority. The same address is in [`funding.json`](funding.json) and [README.md](README.md), and `package.json` (`npm fund`) and `.github/FUNDING.yml` link to this section; `npm run verify:docs` holds the three copies equal and checks the bech32 checksum.

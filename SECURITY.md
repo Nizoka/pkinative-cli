@@ -4,16 +4,20 @@
 
 **Please do not open a public issue for a security vulnerability.**
 
-Report it through [GitHub private vulnerability reporting](https://github.com/Nizoka/pkinative-cli/security/advisories/new).
+Report it privately, through either channel:
+
+1. **[GitHub private vulnerability reporting](https://github.com/Nizoka/pkinative-cli/security/advisories/new)** — preferred: the report, the discussion, the fix in a temporary private fork and the advisory stay in one place.
+2. **E-mail to [security@pkinative.dev](mailto:security@pkinative.dev)** — when you cannot or would rather not use GitHub. Mail is not encrypted: send the description and a way to reproduce, and we will invite you to a private advisory for anything more sensitive.
+
 Acknowledgement within 48 hours; a fix for a critical issue is the priority of the next release. A vulnerability in PKI *logic* (parsing, path validation, signatures, revocation, PKCS#12) belongs to the engine: report it at [pkinative](https://github.com/Nizoka/pkinative/security/advisories/new); we will coordinate.
 
-[`docs/.well-known/security.txt`](docs/.well-known/security.txt) (RFC 9116) carries the same contact.
+[`docs/.well-known/security.txt`](docs/.well-known/security.txt) (RFC 9116) carries the same two contacts.
 
 ## Supported versions
 
 | Version | Supported |
 |---|---|
-| 1.0.x | ✅ Supported: security fixes land on the latest 1.x minor |
+| 1.1.x | ✅ Supported: security fixes land on the latest 1.x minor |
 | < 1.0 | ❌ Not supported (never published) |
 
 The 1.x line is supported for as long as the engine's 1.x line is (pkinative ADR 0017); dropping a line is announced one minor release ahead in CHANGELOG.md, and only the latest minor of a line receives fixes.
@@ -59,39 +63,40 @@ a configuration file planted in a cloned repository must never change what a com
 
 ### Refusals inherited from the engine
 
-The CLI never lifts what pkinative refuses by doctrine: no SHA-1 signature made or accepted without `--allow-sha1`; no RC2/3DES PKCS#12 and no RFC 7292 Appendix B MAC (`E_SECURITY`, with the two-step OpenSSL conversion as `remedy`, no flag lifts it);
+The CLI never lifts what pkinative refuses by doctrine: no SHA-1 signature made or accepted without `--allow-sha1`; no RC2/3DES PKCS#12 (`E_SECURITY`, with the two-step OpenSSL conversion as `remedy`, no flag lifts it) and no RFC 7292 Appendix B MAC check (`p12 verify-mac`: `E_SECURITY`; `p12 open`: unverified integrity, `E_VERIFY_FAILED`, lifted only by `--allow-unverified-integrity`);
 no default RSA signature scheme (`--rsa-scheme` is required); no key generation; no PKCS#8 or PKCS#12 writer. A created certificate, request or SignedData is verified before it is written, so a key that does not belong to its certificate is refused.
 
 ### Code safety
 
 TypeScript strict (`noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`), type-aware ESLint, no `eval`, no dynamic code loading, no `console.*` in `src/`, one runtime dependency imported through one module.
-Coverage is 100 % on statements, branches, functions and lines; a seeded fuzz suite holds that no argv or input yields an unmapped failure (`E_RUNTIME`).
+Coverage is 100 % on statements, branches, functions and lines; a seeded fuzz suite holds that no argv or input yields an unmapped failure (`E_RUNTIME`). The CLI's own parsers (argv, the configuration file, `--fields`, the wire form, input sniffing) are also fuzzed coverage-guided with ClusterFuzzLite ([ADR 0008](docs/adr/0008-coverage-guided-fuzzing.md)).
 
 ### Node.js floor
 
-`engines.node` is `^22.22.2 || ^24.14.1 || >=25.8.2`, the first releases that fix CVE-2026-21713 (a variable-time comparison of PKCS#12 MACs in Web Crypto). `pkinative doctor` reports a runtime below it.
+`engines.node` is `^22.22.2 || ^24.14.1 || ^25.8.2 || >=26.0.0`, the first releases that fix CVE-2026-21713 (a variable-time comparison of PKCS#12 MACs in Web Crypto). `pkinative doctor` reports a runtime below it.
 
 ## Release integrity
 
-Releases are published only by `.github/workflows/publish.yml`, on a published GitHub Release, in four jobs ([ADR 0005](docs/adr/0005-release-integrity.md)):
+Releases are published only by `.github/workflows/publish.yml`, on a published GitHub Release (or a maintainer's manual run on an existing `v*` tag, behind the same `npm-publish` approval), in four jobs ([ADR 0005](docs/adr/0005-release-integrity.md)):
 
 1. **guard** — the tag must equal `package.json`'s version; no token.
 2. **build** — the full publish gate (`--publish --require-all`, OpenSSL interop required), `npm pack` once, SHA-256 and SHA-512 of the tarball passed on; no `id-token`.
 3. **publish** — in the `npm-publish` environment (a maintainer approves), the tarball's digests re-checked, an npm client pinned by its integrity, `npm publish --provenance` through npm Trusted Publishing (OIDC, no stored token).
-4. **attest** — the tarball re-downloaded from the registry and compared, `npm audit signatures`, CycloneDX and SPDX SBOMs, a Sigstore build-provenance attestation, all attached to the GitHub Release.
+4. **attest** — the tarball re-downloaded from the registry and compared, `npm audit signatures`, CycloneDX and SPDX SBOMs, a Sigstore build-provenance attestation and a `SHA256SUMS` of the five files, all attached to the GitHub Release; the job fails if the Release cannot be read, then reads the six names back and checks the publicly served tarball against the build digest.
 
 Every action is pinned by commit SHA, every job starts with harden-runner, checkouts never persist credentials, and every install runs with `--ignore-scripts`; the npm client the publish job uses is fetched once and checked against a pinned SHA-512.
 
 To verify a release, fetch the exact tarball, compare it with the registry and the Release, then check its signatures and provenance:
 
 ```sh
-npm pack pkinative-cli@1.0.0                       # writes pkinative-cli-1.0.0.tgz, checked against dist.integrity
-sha256sum pkinative-cli-1.0.0.tgz                  # equals the .tgz attached to the GitHub Release v1.0.0
-gh attestation verify pkinative-cli-1.0.0.tgz --repo Nizoka/pkinative-cli
-mkdir verify && cd verify && npm init -y && npm install pkinative-cli@1.0.0 --ignore-scripts && npm audit signatures
+npm pack pkinative-cli@1.1.0                       # writes pkinative-cli-1.1.0.tgz, checked against dist.integrity
+sha256sum pkinative-cli-1.1.0.tgz                  # equals the .tgz attached to the GitHub Release of the version
+sha256sum --check --ignore-missing SHA256SUMS          # every file downloaded from the Release
+gh attestation verify pkinative-cli-1.1.0.tgz --repo Nizoka/pkinative-cli
+mkdir verify && cd verify && npm init -y && npm install pkinative-cli@1.1.0 --ignore-scripts && npm audit signatures
 ```
 
-`npm audit signatures` checks the packages of the project it runs in, so it runs in a project that installed the CLI, never after a global install. Offline, `gh attestation verify pkinative-cli-1.0.0.tgz --bundle pkinative-cli-1.0.0.sigstore.json --repo Nizoka/pkinative-cli` checks the bundle attached to the Release.
+`npm audit signatures` checks the packages of the project it runs in, so it runs in a project that installed the CLI, never after a global install. Offline, `gh attestation verify pkinative-cli-1.1.0.tgz --bundle pkinative-cli-1.1.0.sigstore.json --repo Nizoka/pkinative-cli` checks the bundle attached to the Release.
 
 ## Disclosure
 

@@ -34,7 +34,7 @@ const PASSWORD: Mapping = [ErrorCode.PASSWORD, 1];
 const CHECK: Mapping = [ErrorCode.CHECK_FAILED, 1];
 const RUNTIME: Mapping = [ErrorCode.RUNTIME, 1];
 
-/** The 57 frozen pkinative codes → CLI class + exit code. */
+/** The 58 frozen pkinative codes → CLI class + exit code. */
 export const PKI_TO_CLI = {
     // base (5)
     PKI_INVALID_INPUT: INPUT,
@@ -42,7 +42,7 @@ export const PKI_TO_CLI = {
     PKI_API_MISUSE: USAGE,
     PKI_STRICT_DIAGNOSTIC: CHECK,
     PKI_INTERNAL: RUNTIME,
-    // asn1 + oid (19)
+    // asn1 + oid (20)
     PKI_ASN1_TRUNCATED: PARSE,
     PKI_ASN1_TAG_INVALID: PARSE,
     PKI_ASN1_LENGTH_INVALID: PARSE,
@@ -71,7 +71,7 @@ export const PKI_TO_CLI = {
     PKI_PEM_UNTERMINATED: PARSE,
     PKI_PEM_BASE64_INVALID: PARSE,
     PKI_PEM_HEADERS_FORBIDDEN: UNSUPPORTED,
-    // x509 (10)
+    // x509 (11)
     PKI_X509_STRUCTURE_INVALID: PARSE,
     PKI_X509_VERSION_INVALID: PARSE,
     PKI_X509_NAME_INVALID: PARSE,
@@ -82,6 +82,7 @@ export const PKI_TO_CLI = {
     PKI_X509_EXTENSION_DUPLICATE: PARSE,
     PKI_X509_EXTENSION_MALFORMED: PARSE,
     PKI_X509_GENERAL_NAME_INVALID: PARSE,
+    PKI_X509_ATTRIBUTE_MALFORMED: PARSE,
     // limits (2)
     PKI_LIMIT_EXCEEDED: LIMIT,
     PKI_LIMIT_INVALID: USAGE,
@@ -103,7 +104,7 @@ export const PKI_TO_CLI = {
     PKI_KEY_MAC_UNSUPPORTED: SECURITY,
 } as const satisfies Record<PkiErrorCode, Mapping>;
 
-/** Every frozen PKI_* error code (57), in table order. */
+/** Every frozen PKI_* error code (58), in table order. */
 export const PKI_ERROR_CODES: readonly PkiErrorCode[] = Object.keys(PKI_TO_CLI) as PkiErrorCode[];
 
 /**

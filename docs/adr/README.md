@@ -9,5 +9,6 @@ One file per decision, numbered without gaps, each opening with a `status` (`pro
 | [0003](0003-secrets-never-on-argv-never-in-output.md) | Secrets never on argv, never in output | accepted |
 | [0004](0004-offline-and-inherited-refusals.md) | Offline, and pkinative's refusals are the CLI's | accepted |
 | [0005](0005-release-integrity.md) | Release integrity: the bytes that passed the gate are the bytes published | accepted |
-| [0006](0006-seeded-fuzzing-not-coverage-guided.md) | Seeded fuzzing at the CLI boundary; coverage-guided fuzzing stays in the engine | accepted |
+| [0006](0006-seeded-fuzzing-not-coverage-guided.md) | Seeded fuzzing at the CLI boundary; coverage-guided fuzzing stays in the engine | superseded by [0008](0008-coverage-guided-fuzzing.md) |
 | [0007](0007-configuration-is-presentation-only.md) | The configuration file is presentation only | accepted |
+| [0008](0008-coverage-guided-fuzzing.md) | Coverage-guided fuzzing of the CLI's own parsers, beside the seeded campaign | accepted |

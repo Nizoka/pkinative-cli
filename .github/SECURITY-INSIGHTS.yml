@@ -5,8 +5,8 @@
 # this file in the same change as any of them.
 header:
   schema-version: 2.0.0
-  last-updated: '2026-10-08'
-  last-reviewed: '2026-10-08'
+  last-updated: '2026-11-29'
+  last-reviewed: '2026-11-29'
   url: https://raw.githubusercontent.com/Nizoka/pkinative-cli/main/.github/SECURITY-INSIGHTS.yml
   comment: >-
     Every statement here can be read in the repository: SECURITY.md,
@@ -33,12 +33,14 @@ project:
     contact:
       name: Nizoka
       primary: true
+      email: security@pkinative.dev
       social: https://github.com/Nizoka
     security-policy: https://github.com/Nizoka/pkinative-cli/blob/main/SECURITY.md
     comment: >-
       Report privately, never in a public issue, through GitHub private
       vulnerability reporting:
-      https://github.com/Nizoka/pkinative-cli/security/advisories/new. A
+      https://github.com/Nizoka/pkinative-cli/security/advisories/new, or by
+      e-mail to security@pkinative.dev. A
       vulnerability in the pkinative library itself is reported to
       https://github.com/Nizoka/pkinative/security/advisories/new. The
       handling timeline and the credit are in SECURITY.md.
@@ -84,8 +86,9 @@ repository:
           The adversarial release audit run before every release
           (.claude/skills/release-audit/), with 100 % test coverage, library
           parity tests, tests of the built binary, OpenSSL interoperability
-          tests and seeded fuzz tests (tests/fuzz/, run with the rest of the
-          suite). There is no coverage-guided fuzzing and no third-party audit.
+          tests, seeded fuzz tests (tests/fuzz/, run with the rest of the
+          suite) and coverage-guided fuzzing of the CLI's own parsers
+          (ClusterFuzzLite, fuzz.yml, ADR 0008). There is no third-party audit.
         evidence: https://github.com/Nizoka/pkinative-cli/blob/main/SECURITY.md
     tools:
       - name: CodeQL
@@ -111,7 +114,7 @@ repository:
         rulesets: [default]
         integration: { adhoc: false, ci: true, release: false }
         results: {}
-        comment: Licence and copyright of every file (REUSE.toml) on every change (ci.yml, workflow lint).
+        comment: Licence and copyright of every file (REUSE.toml) on every change (ci.yml, workflow lint); the tool and its dependencies pinned by file hash (scripts/data/reuse-requirements.txt).
       - name: zlint
         type: other
         rulesets: [RFC5280, RFC5480, RFC5891, RFC3279, RFC8813, Community]
@@ -127,9 +130,15 @@ repository:
       - name: Mutation testing
         type: other
         rulesets: [default]
-        integration: { adhoc: true, ci: false, release: true }
+        integration: { adhoc: true, ci: true, release: true }
         results: {}
-        comment: npm run mutate (scripts/mutate.ts) before every release; every mutant killed or argued equivalent in scripts/data/mutation-equivalents.json.
+        comment: npm run mutate (scripts/mutate.ts) before every release, and on the src/ files every pull request changes (mutation.yml, advisory); every mutant killed or argued equivalent in scripts/data/mutation-equivalents.json.
+      - name: ClusterFuzzLite
+        type: fuzzing
+        rulesets: [default]
+        integration: { adhoc: true, ci: true, release: false }
+        results: {}
+        comment: Coverage-guided fuzzing (Jazzer.js) of five targets of the CLI's own parsers — argv, the configuration file, --fields, the wire form, input sniffing — on pull requests, weekly and on demand (fuzz.yml); not a required check. The same targets run over their seeds on every gate run (tests/tools/fuzz-targets.test.ts).
       - name: OSV-Scanner
         type: SCA
         rulesets: [default]
@@ -141,7 +150,7 @@ repository:
         rulesets: [default]
         integration: { adhoc: false, ci: true, release: false }
         results: {}
-        comment: Weekly update pull requests for npm and GitHub Actions, after a seven-day cooldown (.github/dependabot.yml).
+        comment: Weekly update pull requests for npm, GitHub Actions, the fuzzing engine and its base image, after a seven-day cooldown (.github/dependabot.yml).
       - name: Dependency Review
         type: SCA
         rulesets: [default]

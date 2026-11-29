@@ -6,11 +6,10 @@ name: Conformance
 # built-binary suite runs dist/cli.cjs end to end. REQUIRE_INTEROP=1 and
 # GATE_REQUIRE_ARTIFACTS=1 turn a missing tool or a missing build into a
 # failure. The tool versions are recorded first, so a red run is attributable
-# to "our bug" or to "runner image drift". The Windows and macOS legs of
-# ci.yml run the same suite on those platforms through the gate.
+# to "our bug" or to "runner image drift".
 #
-# No path filter: the ruleset requires the `conformance` check on every pull
-# request, and a filtered-out required check would block the merge.
+# No path filter: the ruleset requires the three `conformance` checks on every
+# pull request, and a filtered-out required check would block the merge.
 
 on:
   push:
@@ -29,35 +28,60 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # `name:` decides the status-check name, so the `conformance` context the
+  # ruleset already required as a single job keeps exactly its name, and the
+  # two platform runs are additive (as in pkinative's conformance.yml).
+  # Renaming a required check leaves every pull request waiting on a context
+  # that never reports again.
+  #
+  # Three platforms is not redundancy: the OpenSSL that reads what the CLI
+  # writes differs by runner — the distribution's on Linux, the Git for
+  # Windows build on Windows, Homebrew's OpenSSL 3 on macOS — and so do line
+  # endings, path separators and the npm.cmd shim the built-binary suite
+  # meets. The two certificate linters run on Linux, the platform their
+  # pinned builds exist for (`lint: '1'`); elsewhere their suite skips.
   conformance:
-    # The required check name (.github/rulesets/main.json) — keep it equal.
-    name: conformance
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: conformance, os: ubuntu-latest, lint: '1' }
+          - { name: conformance-windows, os: windows-latest, lint: '' }
+          - { name: conformance-macos, os: macos-latest, lint: '' }
 
     steps:
+      # Harden-Runner's README at the pinned SHA lists GitHub-hosted Windows
+      # and macOS runners as supported in audit mode only. One step serves the
+      # three legs, so the policy is the one the Windows and macOS legs allow.
       - name: Harden the runner
-        uses: step-security/harden-runner@e14015d583714f6e62063499dc959a02595150a1 # v2.21.1
+        uses: step-security/harden-runner@dc2769abcc0fcfbadfc1df54081c1608579ef6b2 # v2.22.2
         with:
-          egress-policy: block
-          allowed-endpoints: >
-            github.com:443
-            api.github.com:443
-            registry.npmjs.org:443
-            nodejs.org:443
-            release-assets.githubusercontent.com:443
-            pypi.org:443
-            files.pythonhosted.org:443
+          egress-policy: audit # 2026-11-29: audit only on Windows/macOS (vendor matrix), and one step serves every leg
 
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           cache: npm
+
+      # macOS answers `openssl` with LibreSSL; the interop suite is written
+      # against OpenSSL 3, which the image carries through Homebrew.
+      - name: Put OpenSSL 3 first on PATH (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          PREFIX=$(brew --prefix openssl@3)
+          test -x "${PREFIX}/bin/openssl"
+          echo "${PREFIX}/bin" >> "$GITHUB_PATH"
 
       - name: Install dependencies
         run: npm ci --ignore-scripts
@@ -65,8 +89,10 @@ jobs:
       # The two certificate linters of tests/interop/lint.test.ts, pinned: zlint
       # by the SHA-256 of its release archive, pkilint and every dependency by
       # version and the SHA-256 of every file (--require-hashes), in a venv,
-      # with --only-binary so nothing is built.
+      # with --only-binary so nothing is built. Their paths reach the test
+      # step through GITHUB_ENV.
       - name: Install zlint (pinned, checksum-verified)
+        if: runner.os == 'Linux'
         env:
           ZLINT_VERSION: 3.7.2
           ZLINT_SHA256: c2788575fc44da2648fcf9cfcdc1dae4d388d80a2b8edf9aafb215425cad4cc5
@@ -78,23 +104,32 @@ jobs:
             "https://github.com/zmap/zlint/releases/download/v${ZLINT_VERSION}/${ARCHIVE}"
           echo "${ZLINT_SHA256}  ${RUNNER_TEMP}/${ARCHIVE}" | sha256sum --check --strict
           tar -xzf "${RUNNER_TEMP}/${ARCHIVE}" -C "${RUNNER_TEMP}"
+          echo "ZLINT=${RUNNER_TEMP}/zlint_${ZLINT_VERSION}_Linux_x86_64/zlint" >> "$GITHUB_ENV"
 
       - name: Install pkilint (pinned by hash)
+        if: runner.os == 'Linux'
         run: |
           set -euo pipefail
           python3 -m venv "${RUNNER_TEMP}/lint-python"
           "${RUNNER_TEMP}/lint-python/bin/python" -m pip install --require-hashes --no-deps --only-binary :all: -r scripts/data/lint-python-requirements.txt
+          echo "PKILINT_PYTHON=${RUNNER_TEMP}/lint-python/bin/python" >> "$GITHUB_ENV"
 
+      # Explicitly bash: the default shell on the Windows runner is PowerShell,
+      # where none of this parses.
       - name: Record tool versions
         shell: bash
+        env:
+          RUNNER_LABEL: ${{ matrix.os }}
         run: |
           {
-            echo '## Conformance tool versions'
+            echo "## Conformance tool versions (${RUNNER_LABEL})"
             echo '```'
             echo "node $(node --version), bundled OpenSSL $(node -p process.versions.openssl)"
             openssl version || echo 'openssl CLI: not found'
-            "${RUNNER_TEMP}/zlint_3.7.2_Linux_x86_64/zlint" -list-lints-source 2>/dev/null | head -n 1 || true
-            "${RUNNER_TEMP}/lint-python/bin/python" -c 'from importlib.metadata import version; print("pkilint", version("pkilint"))' || true
+            if [ -n "${ZLINT:-}" ]; then "${ZLINT}" -list-lints-source 2>/dev/null | head -n 1 || true; fi
+            if [ -n "${PKILINT_PYTHON:-}" ]; then "${PKILINT_PYTHON}" -c 'from importlib.metadata import version; print("pkilint", version("pkilint"))' || true; fi
+            # shellcheck disable=SC2016 # the $ belongs to PowerShell, not to bash
+            pwsh -NoProfile -Command '"PowerShell $($PSVersionTable.PSVersion)"' 2>/dev/null || true
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -104,9 +139,7 @@ jobs:
       - name: OpenSSL interoperability, certificate lint and the built binary (blocking)
         env:
           REQUIRE_INTEROP: '1'
-          REQUIRE_LINT: '1'
+          REQUIRE_LINT: ${{ matrix.lint }}
           REQUIRE_PWSH: '1'
           GATE_REQUIRE_ARTIFACTS: '1'
-          ZLINT: ${{ runner.temp }}/zlint_3.7.2_Linux_x86_64/zlint
-          PKILINT_PYTHON: ${{ runner.temp }}/lint-python/bin/python
         run: npx vitest run tests/interop tests/integration

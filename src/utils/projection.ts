@@ -2,6 +2,8 @@
 // named dot-paths (a segment landing on an array maps over its items) and
 // `--summary` swaps in the command's canonical minimal shape. Pure data.
 
+import { setOwn } from './wire.js';
+
 /** Split `a, b.c,,d` into trimmed, non-empty dot-paths. */
 export function parseFieldList(csv: string): string[] {
     return csv.split(',').map((s) => s.trim()).filter((s) => s.length > 0);
@@ -13,7 +15,12 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 
 function pick(value: unknown, segments: readonly string[]): unknown {
     if (segments.length === 0) return value;
-    if (Array.isArray(value)) return value.map((el: unknown) => pick(el, segments));
+    if (Array.isArray(value)) {
+        // An array nothing matched is omitted, like any unknown path (#10); when one element matches, the others
+        // stay in place (null in JSON), so indices line up and deepMerge can merge two paths element by element.
+        const items = value.map((el: unknown) => pick(el, segments));
+        return items.some((x) => x !== undefined) ? items : undefined;
+    }
     if (!isPlainObject(value)) return undefined;
     const [head, ...rest] = segments as [string, ...string[]];
     if (!Object.hasOwn(value, head)) return undefined;
@@ -28,7 +35,7 @@ function deepMerge(a: unknown, b: unknown): unknown {
     }
     if (isPlainObject(a) && isPlainObject(b)) {
         const out: Record<string, unknown> = { ...a };
-        for (const [k, v] of Object.entries(b)) out[k] = Object.hasOwn(out, k) ? deepMerge(out[k], v) : v;
+        for (const [k, v] of Object.entries(b)) setOwn(out, k, Object.hasOwn(out, k) ? deepMerge(out[k], v) : v);
         return out;
     }
     return b;
@@ -36,7 +43,9 @@ function deepMerge(a: unknown, b: unknown): unknown {
 
 /**
  * Keep only the requested dot-paths. Unknown paths are omitted silently, so
- * an agent asking for a conditionally absent field never crashes the CLI.
+ * an agent asking for a conditionally absent field never crashes the CLI;
+ * under an array, a path no element has is omitted, and an element without a
+ * path another element has is null, so the array keeps its indices.
  */
 export function selectFields(value: unknown, paths: readonly string[]): unknown {
     let result: unknown;

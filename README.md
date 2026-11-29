@@ -8,18 +8,22 @@
 [![one runtime dependency](https://img.shields.io/badge/runtime%20dependency-pkinative%20only-brightgreen)](https://www.npmjs.com/package/pkinative)
 [![Node.js](https://img.shields.io/node/v/pkinative-cli)](https://nodejs.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Sponsor: GitHub Sponsors](https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/Nizoka)
+
+<p align="center"><img src="docs/assets/demo.gif" width="800" alt="Terminal demo, twenty seconds: npm install pkinative-cli adds the CLI and its one dependency; pkinative chain verify refuses the host wrong.example.test with the stable reason code PKI_REASON_NAME_MISMATCH and its RFC (RFC 6125 §6), exit 1; the same chain with --host example.test is valid, exit 0; and with --json --summary an agent gets the verdict as one line of JSON on stdout and the E_VERIFY_FAILED envelope on stderr. Every line on screen is the output of the built CLI over the TEST-ONLY fixtures."></p>
 
 The official command line for [pkinative](https://github.com/Nizoka/pkinative), the zero-dependency PKI engine.
-Inspect and verify X.509 certificates, requests, CRLs, OCSP responses, CMS signatures and RFC 3161 time-stamps;
+Inspect and verify X.509 certificates, requests, RFC 5755 attribute certificates, CRLs, OCSP responses, CMS signatures and RFC 3161 time-stamps;
 build and validate certification paths; issue certificates and requests; sign CMS; open PKCS#8 and PKCS#12;
 decode and encode ASN.1, PEM and OIDs — offline, with a stable `--json` contract for scripts and AI agents.
 
-- **The whole engine.** 18 commands reach every one of pkinative 1.0.0's 294 exports, and a test proves it ([`docs/data/core-exports.json`](docs/data/core-exports.json)).
+- **The whole engine.** 19 commands reach every one of pkinative 1.1.0's 329 exports, and a test proves it ([`docs/data/core-exports.json`](docs/data/core-exports.json)).
+- **Post-quantum aware.** ML-DSA signatures are verified where the host's Web Crypto verifies them (and named, never faked, where it does not); SLH-DSA and ML-KEM public keys are reported by kind; an ML-DSA key is refused for signing by name (an encrypted one from the certificate or public key the command has), as the engine does.
 - **One runtime dependency:** `pkinative`. No network, ever.
 - **Agent-first.** stdout carries the artefact or the report, stderr one JSON envelope with a stable `E_*` class and pkinative's `PKI_*` code verbatim; exit 0/1/2.
 - **Secure by default.** Passwords never on the command line; no `key` or `p12` report prints key material; SHA-1 and lifted bounds only on an explicit command-line flag, legacy PKCS#12 never; a config file sets presentation only.
-- **Proven.** 100 % coverage on four axes, a seeded fuzz suite, CLI ⇔ library parity tests, pinned samples per subcommand, and OpenSSL verifying what the CLI writes.
-- **Node.js only.** The package declares Node.js; CI also smoke-runs the built CLI under Deno and Bun, as information, not a promise.
+- **Proven.** 100 % coverage on four axes, a seeded fuzz suite and coverage-guided fuzzing of the CLI's own parsers (ClusterFuzzLite, [ADR 0008](docs/adr/0008-coverage-guided-fuzzing.md)), the previous release's test suite run against every change, CLI ⇔ library parity tests, pinned samples per subcommand, and OpenSSL verifying what the CLI writes.
+- **Node.js only, on three systems.** Node.js 22, 24 and 26 on Linux, plus Windows and macOS legs, block every pull request; CI also smoke-runs the built CLI under Deno and Bun (the required `runtimes` check), as a guard, not a support promise.
 
 ## Installation
 
@@ -28,7 +32,7 @@ npm install --global pkinative-cli
 pkinative doctor
 ```
 
-Node.js `^22.22.2 || ^24.14.1 || >=25.8.2` — the first releases that fix CVE-2026-21713 (a variable-time PKCS#12 MAC comparison in Web Crypto). `pkinative doctor` checks it.
+Node.js `^22.22.2 || ^24.14.1 || ^25.8.2 || >=26.0.0` — the first releases that fix CVE-2026-21713 (a variable-time PKCS#12 MAC comparison in Web Crypto). `pkinative doctor` checks it.
 
 ## Quick start
 
@@ -70,7 +74,7 @@ The CLI inherits pkinative's doctrine; each refusal is deliberate and recorded i
 | Group | Commands |
 |---|---|
 | Encodings | `pem`, `oid`, `fingerprint`, `asn1` |
-| Certificates | `cert`, `csr` |
+| Certificates | `cert`, `csr`, `acert` |
 | Paths & revocation | `chain`, `crl`, `ocsp` |
 | Signatures & time-stamps | `cms`, `tsp` |
 | Keys | `key`, `p12` |
@@ -103,6 +107,10 @@ SHA-1/256/384/512 fingerprints (pure TypeScript, or `--webcrypto`), the RFC 5280
 
 `inspect`, `create` from a JSON spec (`pkinative schema csr-spec`) and `verify` (the proof of possession) for PKCS#10 requests.
 
+### `pkinative acert`
+
+`inspect` reads an RFC 5755 attribute certificate — holder, issuer, validity, the attributes of §4.4 and the AC extensions, its profile reported as `PKI_DIAG_AC_*` diagnostics; `verify-signature --issuer` checks its signature against the AC issuer's certificate. RFC 5755 §5 validation is not performed, because the engine does not implement it.
+
 ### `pkinative chain`
 
 `verify` is the one-call verdict: path building, every signature, RFC 5280 validation, server name, purposes, policy inputs and — with `--crl` / `--ocsp` — revocation.
@@ -114,16 +122,16 @@ SHA-1/256/384/512 fingerprints (pure TypeScript, or `--webcrypto`), the RFC 5280
 
 ### `pkinative ocsp`
 
-`request` and `cert-id` write what you send; `inspect`, `verify-signature` and `check` judge the answer. `check` accepts the CA itself or a delegate it issued with OCSPSigning (RFC 6960 §4.2.2.2), unless `--responder-trusted`.
+`request` and `cert-id` write what you send, and `inspect-request` reads a request back (its signature shown, never verified); `inspect`, `verify-signature` and `check` judge the answer. `check` accepts the CA itself or a delegate it issued with OCSPSigning (RFC 6960 §4.2.2.2), unless `--responder-trusted`.
 
 ### `pkinative cms`
 
 `sign` (attached, `--detached`, or a precomputed `--content-digest`; ESS signing-certificate-v2 and CMS algorithm protection by default), `verify` (signatures, chains, time-stamps, revocation),
-`inspect`, `verify-signer`, `add-attribute` and `add-timestamp` (the token must stamp the signer's signature value: `cms inspect --fields signerInfos.signature`, hash it, `tsp request --digest`; a token over the content is refused before anything is written).
+`inspect`, `verify-signer`, `add-attribute` and `add-timestamp` (the token must stamp the signer's signature value: `cms inspect --json --fields signerInfos.signature`, hash it, `tsp request --digest`; a token over the content is refused before anything is written).
 
 ### `pkinative tsp`
 
-`request` (from data or a digest, with nonce and policy), `inspect` (a response, a token or a TSTInfo) and `verify` (against the request, the data or the digest you name).
+`request` (from data or a digest, with nonce and policy), `inspect-request` (reads a request back), `inspect` (a response, a token or a TSTInfo) and `verify` (against the request, the data or the digest you name).
 
 ### `pkinative key`
 
@@ -143,7 +151,7 @@ The 22 pkinative security bounds with the `--max-*` flag that raises each, its d
 
 ### `pkinative explain`
 
-Explains any code: the 13 `E_*` classes, and pkinative's 57 `PKI_*` errors (with the CLI class and the flag that lifts the refusal), 43 `PKI_REASON_*` reasons and 97 `PKI_DIAG_*` diagnostics.
+Explains any code: the 13 `E_*` classes, and pkinative's 58 `PKI_*` errors (with the CLI class and the flag that lifts the refusal), 43 `PKI_REASON_*` reasons and 111 `PKI_DIAG_*` diagnostics.
 
 ### `pkinative schema`
 
@@ -210,6 +218,16 @@ Every release is published from CI with npm provenance, a Sigstore attestation a
 
 - [pkinative](https://github.com/Nizoka/pkinative) — the engine.
 - [pdfnative-cli](https://github.com/Nizoka/pdfnative-cli) and [zipnative-cli](https://github.com/Nizoka/zipnative-cli) — sibling CLIs on the same contract.
+
+## Support the project
+
+pkinative-cli is MIT-licensed and free. Three things fund the time spent on it:
+
+- **[GitHub Sponsors](https://github.com/sponsors/Nizoka)** — once or monthly.
+- **A [Plika](https://plika.app) licence** — the personal-finance application of pkinative's author. It is the purchase of that product, not a donation, and it buys nothing in pkinative-cli: neither support nor priority.
+- **Bitcoin** — `bc1q2yja00rn7rc2t4un667qsn0hld32dsapfh87rk` (native SegWit; the BIP-21 link and how to check the address are in [SUPPORT.md](SUPPORT.md#bitcoin)).
+
+Starring the repository helps too. Where to ask a question, report a bug or write to the project: [SUPPORT.md](SUPPORT.md).
 
 ## License
 

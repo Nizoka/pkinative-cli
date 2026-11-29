@@ -32,6 +32,7 @@ export async function loadCommand(name: string): Promise<CommandHandler> {
         case 'ocsp': return (await import('./commands/ocsp.js')).ocsp;
         case 'cms': return (await import('./commands/cms.js')).cms;
         case 'tsp': return (await import('./commands/tsp.js')).tsp;
+        case 'acert': return (await import('./commands/acert.js')).acert;
         case 'key': return (await import('./commands/key.js')).key;
         case 'p12': return (await import('./commands/p12.js')).p12;
         case 'doctor': return (await import('./commands/doctor.js')).doctor;
@@ -173,6 +174,7 @@ export function reportFailure(io: Io, command: string | null, e: unknown, ctx: C
         const remedy = remedyFor(err, command);
         if (remedy !== undefined) io.stderr.write(`remedy: ${remedy}\n`);
     }
-    if (debug && e instanceof Error && e.stack !== undefined) io.stderr.write(e.stack + '\n');
+    // PKINATIVE_DEBUG=1 adds the stack of an unexpected E_RUNTIME only, as documented: an expected class names its cause (#9).
+    if (debug && e instanceof Error && e.stack !== undefined && (!(e instanceof CliError) || e.code === ErrorCode.RUNTIME)) io.stderr.write(e.stack + '\n');
     return e instanceof CliError ? e.exitCode : 1;
 }

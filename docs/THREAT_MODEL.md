@@ -26,6 +26,9 @@ The engine's own threat model (parsers, path validation, cryptography) is pkinat
 |---|---|---|---|
 | **S**poofing a signer | Forged certificate, CMS or time-stamp | Every verdict is the engine's (path, signature, revocation, purposes); the CLI never short-circuits one | `tests/parity/library.test.ts`, engine conformance |
 | Spoofing an OCSP responder | Response signed by an unauthorised key | RFC 6960 §4.2.2.2 authorisation: the CA or a delegate it issued with OCSPSigning, unless `--responder-trusted` | `tests/commands/revocation.test.ts` |
+| Spoofing by a post-quantum signature the host cannot check | An ML-DSA certificate, CRL, OCSP response or CMS signer on a Node.js without ML-DSA in Web Crypto | The engine never reports such a signature as valid: `verify-signature` is `E_UNSUPPORTED` (`PKI_CRYPTO_KEY_UNSUPPORTED`), a verdict carries `PKI_REASON_SIGNATURE_NOT_CHECKED`; the CLI adds no fallback | `tests/commands/engine-1.1.test.ts` |
+| Spoofing an authority with an attribute certificate | An AC whose signature checks but whose issuer has no authority, whose holder is someone else, or which is revoked | `acert verify-signature` answers only "this certificate's key signed it"; RFC 5755 §5 validation is not implemented upstream, the help and the knowledge base say so, and the CLI does not approximate it | `tests/commands/acert.test.ts` |
+| Signing with a key the engine only verifies | An ML-DSA PKCS#8 given to a signing command | Refused by name before any import (`E_UNSUPPORTED`), as pkinative refuses the import | `tests/commands/engine-1.1.test.ts` |
 | **T**ampering with a verdict via config | Planted `.pkinativerc.json` supplying trust anchors, the validation time, `no-signatures`, a tolerance, a relaxation, a bound, the input or an output path | Presentation keys only (ADR 0007): every other registry key, present or future, is refused; the applied file is named in the envelope | `tests/utils/config.test.ts`, `tests/cli.test.ts` |
 | Tampering by typo | `--alow-sha1` silently ignored | Unknown flags are usage errors | `tests/utils/args.test.ts`, `tests/cli.test.ts` |
 | Tampering with outputs | Existing file, planted (dangling) symlink at `-o` | `lstat` + `open(wx)`; `--overwrite` = temp + rename (replaces the link) | `tests/utils/io.test.ts` |
@@ -41,7 +44,8 @@ The engine's own threat model (parsers, path validation, cryptography) is pkinat
 
 ## Residual risks
 
-- **Engine defects.** A wrong verdict inside pkinative is a wrong verdict of the CLI. Mitigation: the CLI pins `^1.0.0`, inherits security fixes in minors, and tests the engine surface it adopts.
+- **Engine defects.** A wrong verdict inside pkinative is a wrong verdict of the CLI. Mitigation: the CLI pins `^1.1.0`, inherits security fixes in minors, and tests the engine surface it adopts.
 - **Trust anchors are the user's.** The CLI has no built-in trust store; a pipeline that passes a hostile `--trust` file trusts it.
 - **Revocation freshness is the caller's.** Stale CRLs and OCSP answers are refused per their `nextUpdate`, but fetching fresh ones is outside the CLI by design.
-- **The host.** A compromised Node.js runtime or Web Crypto implementation defeats every control; `pkinative doctor` checks the Node.js security floor only.
+- **The host.** A compromised Node.js runtime or Web Crypto implementation defeats every control; `pkinative doctor` checks the Node.js security floor only, and which post-quantum algorithms the host verifies is the host's.
+- **A request's signature.** `ocsp inspect-request` shows the optional signature of an OCSP request and never verifies it: a reader must not take a signed request for an authenticated one.

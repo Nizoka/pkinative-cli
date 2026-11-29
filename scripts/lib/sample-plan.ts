@@ -67,11 +67,14 @@ export const SAMPLES: readonly Sample[] = [
     { id: 'chain-validate', command: 'chain', summary: 'Validate an ordered path', argv: ['chain', 'validate', '--path', '$F/leaf.crt.pem', '--path', '$F/inter.crt.pem', '--trust', '$F/root.crt.pem', '--at', AT], mode: 'stdout', exit: 0 },
     { id: 'crl-inspect', command: 'crl', summary: 'Decode a CRL', argv: ['crl', 'inspect', '$F/inter.crl.pem', '--json', '--summary'], mode: 'stdout', exit: 0 },
     { id: 'crl-find', command: 'crl', summary: 'Look a serial up in a CRL', argv: ['crl', 'find', '$F/inter.crl.der', '--serial', '1002'], mode: 'stdout', exit: 0 },
+    { id: 'acert-inspect', command: 'acert', summary: 'Decode an RFC 5755 attribute certificate', argv: ['acert', 'inspect', '$F/acert.pem'], mode: 'stdout', exit: 0 },
+    { id: 'acert-verify-signature', command: 'acert', summary: 'Verify an attribute certificate signature against its issuer', argv: ['acert', 'verify-signature', '$F/acert.der', '--issuer', '$F/ed25519.crt.pem'], mode: 'stdout', exit: 0 },
     { id: 'crl-verify-signature', command: 'crl', summary: 'Verify a CRL signature', argv: ['crl', 'verify-signature', '$F/inter.crl.der', '--issuer', '$F/inter.crt.pem'], mode: 'stdout', exit: 0 },
     { id: 'crl-check', command: 'crl', summary: 'Decide a status from a CRL', argv: ['crl', 'check', '$F/inter.crl.der', '--cert', '$F/leaf.crt.pem', '--issuer', '$F/inter.crt.pem', '--at', AT], mode: 'stdout', exit: 0 },
     { id: 'ocsp-request', command: 'ocsp', summary: 'Build an OCSP request', argv: ['ocsp', 'request', '--cert', '$F/leaf.crt.pem', '--issuer', '$F/inter.crt.pem', '-o', '$O/ocsp-req.der'], mode: 'file', output: 'ocsp-req.der', exit: 0 },
     { id: 'ocsp-cert-id', command: 'ocsp', summary: 'Encode a CertID', argv: ['ocsp', 'cert-id', '--cert', '$F/leaf.crt.pem', '--issuer', '$F/inter.crt.pem', '--hash', 'SHA-256'], mode: 'stdout', exit: 0 },
     { id: 'ocsp-inspect', command: 'ocsp', summary: 'Decode an OCSP response', argv: ['ocsp', 'inspect', '$F/leaf.ocsp.der'], mode: 'stdout', exit: 0 },
+    { id: 'ocsp-inspect-request', command: 'ocsp', summary: 'Read an OCSP request back', argv: ['ocsp', 'inspect-request', '$F/leaf.ocsp-req.der'], mode: 'stdout', exit: 0 },
     { id: 'ocsp-verify-signature', command: 'ocsp', summary: 'Verify the responder signature', argv: ['ocsp', 'verify-signature', '$F/leaf.ocsp.der'], mode: 'stdout', exit: 0 },
     { id: 'ocsp-check', command: 'ocsp', summary: 'Decide a status from an OCSP response', argv: ['ocsp', 'check', '$F/revoked.ocsp.der', '--cert', '$F/revoked.crt.pem', '--issuer', '$F/inter.crt.pem', '--at', AT, '-q'], mode: 'stdout', exit: 1 },
     // Signatures and time-stamps
@@ -83,6 +86,7 @@ export const SAMPLES: readonly Sample[] = [
     { id: 'cms-add-timestamp', command: 'cms', summary: 'Refuse a token that stamps the content, not the signature value', argv: ['cms', 'add-timestamp', '$F/attached.p7s', '--token', '$F/content.tsr', '-o', '$O/stamped.p7s'], mode: 'exit', exit: 1 },
     { id: 'tsp-request', command: 'tsp', summary: 'Build a time-stamp request', argv: ['tsp', 'request', '--data', '$F/content.txt', '--nonce', '42', '-o', '$O/req.tsq'], mode: 'file', output: 'req.tsq', exit: 0 },
     { id: 'tsp-inspect', command: 'tsp', summary: 'Decode a time-stamp response', argv: ['tsp', 'inspect', '$F/content.tsr'], mode: 'stdout', exit: 0 },
+    { id: 'tsp-inspect-request', command: 'tsp', summary: 'Read a time-stamp request back, as JSON', argv: ['tsp', 'inspect-request', '$F/content.tsq', '--json'], mode: 'stdout', exit: 0 },
     { id: 'tsp-verify', command: 'tsp', summary: 'Verify a time-stamp against its request and data', argv: ['tsp', 'verify', '--response', '$F/content.tsr', '--request', '$F/content.tsq', '--data', '$F/content.txt', '--trust', '$F/root.crt.pem', '--at', AT, '-q'], mode: 'stdout', exit: 0 },
     // Keys
     { id: 'key-inspect', command: 'key', summary: 'Describe an encrypted key (no password needed)', argv: ['key', 'inspect', '$F/leaf.key.enc.pem', '--json'], mode: 'stdout', exit: 0 },
