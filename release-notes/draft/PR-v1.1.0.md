@@ -8,7 +8,7 @@
 
 pkinative-cli adopts pkinative 1.1.0 whole: `acert inspect`, `acert verify-signature`, `tsp inspect-request` and `ocsp inspect-request`; the post-quantum key kinds; every bullet of the engine's 1.1.0 CHANGELOG mapped to a test or a typed waiver.
 It closes issues #7–#16 and the twelve Dependabot alerts, supersedes Dependabot PRs #2, #5 and #6, and aligns CI with the engine.
-Counts: 19 commands · 57 invocations · 329/329 engine exports reached · 783 tests · 100 % statements, branches, functions and lines · 61 samples.
+Counts: 19 commands · 57 invocations · 329/329 engine exports reached · 806 tests · 100 % statements, branches, functions and lines · 61 samples.
 
 Closes #7, closes #8, closes #9, closes #10, closes #11, closes #12, closes #13, closes #14, closes #15, closes #16.
 
@@ -20,6 +20,12 @@ Closes #7, closes #8, closes #9, closes #10, closes #11, closes #12, closes #13,
 - An ML-DSA private key is refused for signing by name. `--fields` omits an array path no element has (#10). The signing `--hash` choices list SHA-1 (#11). Some flags carry a registry `default`.
 - `PKINATIVE_DEBUG` prints a stack only for an unexpected `E_RUNTIME` (#9). The `p12` help is corrected (#12).
 - An own `__proto__` key stays a member under `--json` and `--fields`, a coverage-guided fuzzing finding.
+- From the release audit:
+  - every default the help states as `(default X)` is the flag's `default` in the manifest and in `docs/assets/surface.json`, the 22 limits and `chain --policy` included;
+  - an encrypted ML-DSA key is refused by name from the certificate or public key the command has;
+  - `tsp inspect-request` and `tsp verify --request` read PEM;
+  - `cert verify-signature` and `acert verify-signature` name a refused algorithm mismatch in the remedy;
+  - the help and `explain` texts say what `PKINATIVE_DEBUG`, `--summary`, `--fields`, `--allow-sha1`, `E_SECURITY` and `E_VERIFY_FAILED` mean.
 
 ### Engine surface
 
@@ -52,8 +58,8 @@ Closes #7, closes #8, closes #9, closes #10, closes #11, closes #12, closes #13,
 
 ### Tests
 
-- `tests/commands/acert.test.ts` and `tests/commands/engine-1.1.test.ts`.
-- `tests/docs/choices.test.ts`, which holds the registry to the parser and states the flag defaults in the help.
+- `tests/commands/acert.test.ts`, `tests/commands/engine-1.1.test.ts` and `tests/commands/audit-1.1.test.ts` (one test per audit finding).
+- `tests/docs/choices.test.ts`, which holds the registry to the parser, and the flag defaults to the help in both directions, to `pkinative limits`, to the engine registry and to what each invocation writes.
 - `tests/tools/cli-surface.test.ts`, `funding.test.ts`, `run-compat.test.ts` and `fuzz-targets.test.ts`.
 - `workflows.test.ts` is extended.
 
@@ -63,23 +69,30 @@ README, SUPPORT, SECURITY, CONTRIBUTING, ROADMAP, the KNOWLEDGE_BASE, AGENT_CONT
 
 ## Independent audit
 
-**GO** from an independent verifier agent, prompted from `.claude/skills/release-audit/verifier.md`, which checked 11 requirements against the code rather than against this note. It found no blocker and no major issue, and four findings, all fixed in the last commit:
+**GO** at `cb76fa8`, after a NO-GO. The ledger is `.audit/1.1.0/ledger.md` (git-ignored); the sequence was:
 
-1. Minor: stale engine counts in AGENT_CONTRACT.md and the KNOWLEDGE_BASE ("57 → 13", "177 type exports", "lists all 294"). They are corrected, and verify-docs now holds those phrases too.
-2. Nit: the ML-DSA signing refusal now carries the engine's code for the same key, `pkiCode: PKI_CRYPTO_KEY_UNSUPPORTED`.
-3. Nit: SUPPORT.md now counts the copies of the Bitcoin address correctly.
-4. Minor: `errors.frozen.json` is vendored from `v1.1.0`, and a test holds `PKI_TO_CLI` to its codes.
+1. A first verifier agent found four findings, fixed in `e8022ca`.
+2. The full `/release-audit` of `e8022ca` (two auditors, an agent-autonomy pass, two adversarial verifiers) returned **NO-GO**: 25 confirmed rows, one blocker and one major.
+   - Blocker D-24: the agent contract said every independent flag default is in the manifest; only four were.
+   - Major A-17: an encrypted ML-DSA key was not refused by name.
+   - 18 minors and 5 notes: stale help lines, over-strong sentences in the release note, missing remedies, two untested behaviours.
+   - What held, each reproduced with a command: no key or password in any output (348 runs), no socket, a config file never relaxes a check, the change from v1.0.0 is additive.
+3. `a512901` fixed the 25 rows. An independent verifier confirmed 22, judged D-24 partial and raised eight findings (two blockers on the same claim: the surface file lacked the global defaults, the 22 limit flags had none).
+4. `259f33d` fixed those. A second independent verifier confirmed them, re-ran the mutations that had passed unnoticed (all caught now), found no regression, and raised three more (one default: `chain --policy`; two on wording).
+5. `cb76fa8` fixed those three. This last commit was checked by the full gate and by replaying the verifier's evidence commands, **not** by an independent agent.
 
-The verifier did not check the GitHub-side ruleset, a real `publish.yml` run, or ML-DSA verification on Node.js ≥ 24.7, because this host runs 22.23.2; CI's `ci (24)` and `ci (26)` legs exercise that path. The full `/release-audit` (two auditors and a verifier) is the maintainer's to run before tagging.
+Two findings belong to the engine and are issue drafts there, for the maintainer to submit: a per-algorithm capability probe for `doctor` (`../pkinative/.github/drafts/can-verify-algorithm.md`) and SLSA Build L3.
+
+Not verifiable on this host: ML-DSA verification succeeding (Node.js 22.23.2; CI's `ci (24)` and `ci (26)` legs exercise it), the npm Trusted Publishing binding, the live GitHub ruleset, a real `publish.yml` run. Residual, accepted as minor: a flag default that is wrong in both the registry and the help is caught by a test only for `--encoding` (12 of 13 invocations), the limits, the tolerances and `--policy`.
 
 ## Validation (what actually ran, on Windows 11 Pro 10.0.26200, Node v22.23.2)
 
 | Command | Result |
 |---|---|
-| `npx tsx scripts/gate.ts` | 13 passed, 0 skipped in 126.8 s (after the audit fixes) |
+| `npx tsx scripts/gate.ts` | 13 passed, 0 skipped in 145.4 s (at `cb76fa8`) |
 | `npx tsx scripts/gate.ts --publish --require-all` | failed at `lint:certs`: zlint and pkilint are not installed on this host (CI installs them) |
-| `npx tsx scripts/gate.ts --publish` | 14 passed, 1 skipped (`lint:certs`, zlint not found) in 153.9 s |
-| `npm run test:coverage` | 783 tests, 2 skipped; 100 / 100 / 100 / 100 % |
+| `npx tsx scripts/gate.ts --publish` | 14 passed, 1 skipped (`lint:certs`, zlint not found) in 152.9 s |
+| `npm run test:coverage` | 806 tests, 2 skipped; 100 / 100 / 100 / 100 % |
 | `npm run compat:previous` | v1.0.0 suite: 42 files, 476 passed, 12 skipped (10 allow-listed with reasons, 2 skipped by v1.0.0) |
 | `npm run verify:docs` | 15 rules, 0 findings |
 | `npx tsx scripts/verify-samples.ts` | 61 samples match their baseline |
@@ -91,7 +104,7 @@ The verifier did not check the GitHub-side ruleset, a real `publish.yml` run, or
 
 ## Backward compatibility
 
-Everything is additive. Three behaviour corrections bring the code in line with what was already documented:
+Everything is additive. Three behaviour corrections bring the code in line with what was already documented (the audit fixes add defaults to the manifest, remedies and accepted inputs, and change no class or exit code):
 
 - `PKINATIVE_DEBUG` prints a stack only for an unexpected `E_RUNTIME` (#9).
 - `--fields` omits an array path no element has (#10).
@@ -119,7 +132,8 @@ SLSA Build L3, which the engine moves to first. An issue draft for the engine is
    - `CIIBestPractices` needs an OpenSSF Best Practices badge (bestpractices.dev; SECURITY.md, CONTRIBUTING.md and the CI already answer the criteria).
    - `SecurityPolicy`: SECURITY.md has a private reporting route and an e-mail address; re-check its score after the merge.
 7. Repository topics (Settings → About): `pki`, `x509`, `cli`, `cryptography`, `certificates`, `ocsp`, `crl`, `cms`, `pkcs12`, `rfc5280`, `post-quantum`, `ml-dsa`, `attribute-certificate`, `zero-dependency`, `typescript`, `ai-agents`, `offline`, `openssl-alternative`.
-8. Submit the SLSA L3 issue draft to pkinative (`../pkinative/.github/drafts/slsa-build-level-3.md`) if you agree with it.
+8. Submit the two issue drafts to pkinative if you agree with them: `../pkinative/.github/drafts/slsa-build-level-3.md` and `../pkinative/.github/drafts/can-verify-algorithm.md`.
+9. Optional: run `/release-audit` on the final commit for a second full audit before tagging.
 
 ## Self-review checklist
 
