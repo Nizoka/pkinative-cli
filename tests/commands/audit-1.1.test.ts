@@ -2,7 +2,7 @@
 // ledger in the names): the encrypted ML-DSA key, the diagnostics of an
 // attribute certificate, the algorithm-mismatch remedy, the PEM request that
 // `tsp request` writes, and the sentences of the help an agent acts on.
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ALGORITHM_MISMATCH_REMEDY } from '../../src/utils/output.js';
@@ -10,7 +10,8 @@ import { PKI_TO_CLI } from '../../src/utils/pkierr.js';
 import { AT, cli, emptyDir, envelope, fixture, fixtureBytes } from '../helpers/io.js';
 
 const PASSWORD = { env: { PKINATIVE_PASSWORD: 'test-only-password' } };
-const REFUSAL = { code: 'E_UNSUPPORTED', pkiCode: 'PKI_CRYPTO_KEY_UNSUPPORTED', message: 'An ML-DSA-44 private key cannot sign: pkinative verifies ML-DSA signatures but does not create them.' };
+// An encrypted key shows nothing of its algorithm: the refusal says the name comes from the certificate or public key.
+const REFUSAL = { code: 'E_UNSUPPORTED', pkiCode: 'PKI_CRYPTO_KEY_UNSUPPORTED', message: 'The certificate or public key of the signing key names ML-DSA-44: such a key cannot sign: pkinative verifies ML-DSA signatures but does not create them.' };
 
 /** A copy of a fixture whose LAST Ed25519 AlgorithmIdentifier (the outer signatureAlgorithm) names Ed448. */
 function withOuterAlgorithmChanged(name: string): string {
@@ -58,6 +59,17 @@ describe('an encrypted ML-DSA key (A-17)', () => {
     it('leaves a classical encrypted key with its certificate alone', async () => {
         const r = await cli(['cms', 'sign', '--content', fixture('content.txt'), '--cert', fixture('leaf.crt.pem'), '--key', fixture('leaf.key.enc.pem'), '--dry-run', '--json'], PASSWORD);
         expect(r.code).toBe(0);
+    });
+
+    it('goes by the issuer, whose key signs: an ML-DSA subject is certified, an ML-DSA issuer is refused (V-04)', async () => {
+        const spec = join(emptyDir(), 'spec.json');
+        writeFileSync(spec, JSON.stringify({ subject: { CN: 'pq.example.test' } }));
+        const certified = await cli(['cert', 'create', '--spec', spec, '--issuer', fixture('leaf.crt.pem'), '--public-key', fixture('mldsa44.crt.pem'), '--key', fixture('leaf.key.enc.pem'), '--dry-run', '--json'], PASSWORD);
+        expect(certified.code).toBe(0);
+        expect(envelope(certified.stderr)).toMatchObject({ ok: true, signatureVerified: true });
+        const refused = await cli(['cert', 'create', '--spec', spec, '--issuer', fixture('mldsa44.crt.pem'), '--public-key', fixture('leaf.crt.pem'), '--key', fixture('leaf.key.enc.pem'), '--json'], PASSWORD);
+        expect(refused.code).toBe(1);
+        expect(envelope(refused.stderr)).toMatchObject({ error: REFUSAL });
     });
 });
 
@@ -119,7 +131,10 @@ describe('remedies (D-04, D-05)', () => {
 
     it('points a public-key certificate given to acert inspect at cert inspect', async () => {
         const r = await cli(['acert', 'inspect', fixture('leaf.crt.der'), '--json']);
-        expect(envelope(r.stderr)).toMatchObject({ error: { code: 'E_PARSE', pkiCode: 'PKI_X509_VERSION_INVALID', remedy: 'an X.509 public-key certificate is read by: pkinative cert inspect <file>' } });
+        const remedy = 'if the file is a public-key certificate, read it with: pkinative cert inspect <file>; a PKCS#10 request with: pkinative csr inspect <file>';
+        expect(envelope(r.stderr)).toMatchObject({ error: { code: 'E_PARSE', pkiCode: 'PKI_X509_VERSION_INVALID', remedy } });
+        // A request fails on the same code: the remedy names both readers and claims neither (V-05).
+        expect(envelope((await cli(['acert', 'inspect', fixture('leaf.csr.der'), '--json'])).stderr)).toMatchObject({ error: { remedy } });
     });
 });
 
@@ -137,6 +152,13 @@ describe('a PEM time-stamp request (D-08)', () => {
         expect((await cli(['pem', 'encode', fixture('content.tsq'), '--label', 'TIME STAMP REQUEST', '-o', fixturePem])).code).toBe(0);
         const verify = await cli(['tsp', 'verify', '--response', fixture('content.tsr'), '--request', fixturePem, '--data', fixture('content.txt'), '--trust', fixture('root.crt.pem'), '--untrusted', fixture('inter.crt.pem'), '--at', AT]);
         expect(verify.stdout).toMatch(/^time-stamp: valid/);
+
+        // Two blocks where one request is expected: refused, and the count reads as a count (V-08).
+        const two = join(dir, 'two.pem');
+        writeFileSync(two, readFileSync(pem, 'utf8').repeat(2));
+        const refused = await cli(['tsp', 'inspect-request', two, '--json']);
+        expect(refused.code).toBe(1);
+        expect(envelope(refused.stderr)).toMatchObject({ error: { code: 'E_INPUT', message: expect.stringContaining('holds 2 blocks where one time-stamp request is expected') } });
     });
 });
 
@@ -151,8 +173,8 @@ describe('the sentences an agent acts on (D-06, D-14, D-16, D-18, D-20, D-25)', 
     it('says what the debug variable, --summary, --fields and --allow-sha1 really do', async () => {
         const help = (await cli(['--help'])).stdout;
         expect(help).toContain('PKINATIVE_DEBUG=1     the stack of an unexpected E_RUNTIME on stderr');
-        expect(help).toContain("--summary         With --json: the command's minimal report shape");
-        expect(help).toContain('--fields <a,b.c>  With --json: keep only these dot-paths of the report');
+        expect(help).toContain("--summary         JSON reports: the command's minimal shape");
+        expect(help).toMatch(/--fields <a,b\.c> {2}JSON reports \(--json, --format json\): keep only these\n\s+dot-paths/);
         expect(help).toMatch(/--allow-sha1 {6}Accept SHA-1 signatures \(legacy material you trust\), and\n\s+let --hash SHA-1 produce one/);
     });
 

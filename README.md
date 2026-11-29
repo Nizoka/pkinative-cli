@@ -125,7 +125,7 @@ SHA-1/256/384/512 fingerprints (pure TypeScript, or `--webcrypto`), the RFC 5280
 ### `pkinative cms`
 
 `sign` (attached, `--detached`, or a precomputed `--content-digest`; ESS signing-certificate-v2 and CMS algorithm protection by default), `verify` (signatures, chains, time-stamps, revocation),
-`inspect`, `verify-signer`, `add-attribute` and `add-timestamp` (the token must stamp the signer's signature value: `cms inspect --fields signerInfos.signature`, hash it, `tsp request --digest`; a token over the content is refused before anything is written).
+`inspect`, `verify-signer`, `add-attribute` and `add-timestamp` (the token must stamp the signer's signature value: `cms inspect --json --fields signerInfos.signature`, hash it, `tsp request --digest`; a token over the content is refused before anything is written).
 
 ### `pkinative tsp`
 

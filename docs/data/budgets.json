@@ -1,4 +1,4 @@
 {
-  "$comment": "Byte budget of every file under dist/ (scripts/gate.ts bundle-size, scripts/package-files.ts). Raise one deliberately, in the commit that needs it, and say why in the CHANGELOG. dist/cli.cjs: 343030 bytes before the report schemas, 451130 with them (src/generated/report-schemas.ts, every report and --summary shape, about 108 KB); 480 KiB until 1.0.0. 1.1.0: 518052 bytes (113 KB gzip) — pkinative 1.1.0 (the RFC 5755 AC reader, the two request readers, the post-quantum kinds) and the report schemas of four new invocations; budget 544 KiB.",
+  "$comment": "Byte budget of every file under dist/ (scripts/gate.ts bundle-size, scripts/package-files.ts). Raise one deliberately, in the commit that needs it, and say why in the CHANGELOG. dist/cli.cjs: 343030 bytes before the report schemas, 451130 with them (src/generated/report-schemas.ts, every report and --summary shape, about 108 KB); 480 KiB until 1.0.0. 1.1.0: 506 KiB (about 113 KB gzip) — pkinative 1.1.0 (the RFC 5755 AC reader, the two request readers, the post-quantum kinds) and the report schemas of four new invocations; budget 544 KiB.",
   "dist/cli.cjs": 557056
 }

@@ -1,9 +1,12 @@
 // The registry is what `schema manifest`, the help and the completions show: a
 // choice the parser accepts must be listed there, or an agent never learns it (#11).
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { COMMANDS, GLOBAL_FLAGS, type FlagSpec } from '../../src/commands/registry.js';
+import { LIMIT_FLAG_NAMES } from '../../src/utils/limits.js';
 import { HASHES } from '../../src/utils/signer.js';
-import { cli } from '../helpers/io.js';
+import { cli, envelope, fixture } from '../helpers/io.js';
 
 const SIGNING = ['cert create', 'cert encode', 'csr create', 'cms sign', 'key check'];
 
@@ -51,7 +54,8 @@ describe('flag defaults', () => {
         let count = 0;
         for (const scope of await scopes()) {
             const stated = statedDefaults(scope.help);
-            for (const f of scope.flags.filter((x) => x.default !== undefined)) {
+            // The 22 limits are stated by `pkinative limits`, which the help points at: held below.
+            for (const f of scope.flags.filter((x) => x.default !== undefined && !LIMIT_FLAG_NAMES.includes(x.name))) {
                 count++;
                 expect(f.value, `${scope.name} --${f.name}: a boolean flag has no default`).toBeDefined();
                 if (f.value?.includes('|') === true) expect(f.value.split('|'), `${scope.name} --${f.name}`).toContain(f.default);
@@ -68,6 +72,61 @@ describe('flag defaults', () => {
                 const inRegistry = scope.flags.filter((f) => f.name === name).map((f) => f.default);
                 for (const value of values) expect(inRegistry, `${scope.name} --${name} (default ${value})`).toContain(value);
             }
+        }
+    });
+
+    it('never writes a number as a default outside the (default N) form', async () => {
+        // `(60000)` and `(default: 60000)` once stated a fixed value the registry did not carry (audit D-24, V-03).
+        for (const scope of await scopes()) {
+            for (const line of scope.help.split('\n')) expect(line, scope.name).not.toMatch(/\((?:default: )?\d[\d ]*\)/);
+        }
+    });
+
+    it('gives each limit flag the bound pkinative limits reports', async () => {
+        const report = JSON.parse((await cli(['limits', '--json'])).stdout) as { limits: { flag: string; default: number }[] };
+        expect(report.limits).toHaveLength(LIMIT_FLAG_NAMES.length);
+        for (const limit of report.limits) {
+            expect(GLOBAL_FLAGS.find((f) => `--${f.name}` === limit.flag)?.default, limit.flag).toBe(String(limit.default));
+        }
+    });
+
+    it('gives the tolerances the defaults of the engine registry', () => {
+        const registry = JSON.parse(readFileSync('docs/data/pkinative/defaults.json', 'utf8')) as unknown;
+        const text = JSON.stringify(registry);
+        // The vendored registry quotes the engine source: `staleTolerance ?? 0`, `futureTolerance ?? MINUTE`, `MINUTE = 60_000`.
+        expect(text).toContain('input.staleTolerance ?? 0');
+        expect(text).toContain('input.futureTolerance ?? MINUTE');
+        expect(text).toContain('const MINUTE = 60_000;');
+        const flags = COMMANDS.flatMap((c) => c.subcommands.flatMap((s) => s.flags));
+        expect(flags.filter((f) => f.name === 'stale-tolerance').map((f) => f.default)).toEqual(['0', '0']);
+        expect(flags.filter((f) => f.name === 'future-tolerance').map((f) => f.default)).toEqual(['60000']);
+    });
+
+    it('gives each artefact invocation the encoding it writes when --encoding is absent', async () => {
+        const F = (name: string): string => fixture(name);
+        const S = (name: string): string => resolve('samples/inputs', name);
+        const argv: Readonly<Record<string, readonly string[]>> = {
+            'pem decode': [F('leaf.crt.pem'), '--index', '0'],
+            'oid encode': ['1.2.3'],
+            'asn1 decode': [F('leaf.crt.der'), '--reencode'],
+            'asn1 encode': ['--spec', S('asn1-spec.json')],
+            'cert create': ['--spec', S('ca.json'), '--key', F('ed25519.key.pem')],
+            'cert encode': ['subject-alt-name', '--spec', S('san.json')],
+            'csr create': ['--spec', S('csr.json'), '--key', F('leaf.key.pem')],
+            'ocsp request': ['--cert', F('leaf.crt.pem'), '--issuer', F('inter.crt.pem')],
+            'ocsp cert-id': ['--cert', F('leaf.crt.pem'), '--issuer', F('inter.crt.pem')],
+            'cms sign': ['--content', F('content.txt'), '--cert', F('leaf.crt.pem'), '--key', F('leaf.key.pem')],
+            'cms add-attribute': [F('attached.p7s'), '--attribute', S('attribute.der')],
+            'tsp request': ['--data', F('content.txt')],
+        };
+        const declared = COMMANDS.flatMap((c) => c.subcommands.map((s) => ({ invocation: `${c.name} ${s.name}`, encoding: s.flags.find((f) => f.name === 'encoding')?.default })))
+            .filter((x) => x.encoding !== undefined);
+        // No fixture token stamps a signature value, so add-timestamp cannot run to its artefact; it shares add-attribute's writer.
+        expect(declared.map((x) => x.invocation).filter((i) => argv[i] === undefined)).toEqual(['cms add-timestamp']);
+        for (const { invocation, encoding } of declared.filter((x) => argv[x.invocation] !== undefined)) {
+            const r = await cli([...invocation.split(' '), ...(argv[invocation] ?? []), '--dry-run', '--json']);
+            expect(r.code, invocation).toBe(0);
+            expect(envelope(r.stderr)['encoding'], invocation).toBe(encoding);
         }
     });
 

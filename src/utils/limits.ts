@@ -33,6 +33,9 @@ export const LIMIT_FLAGS: readonly LimitFlag[] = (Object.keys(DEFAULT_PKI_LIMITS
 /** Every `--max-*` flag name, bare (no dashes). */
 export const LIMIT_FLAG_NAMES: readonly string[] = LIMIT_FLAGS.map((l) => l.flag);
 
+/** The engine's own value of a limit, as its flag takes it: what the manifest states as the flag's default. */
+export const limitDefault = (limit: LimitFlag): string => String(DEFAULT_PKI_LIMITS[limit.key]);
+
 const SIZE_UNITS: Readonly<Record<string, number>> = {
     '': 1,
     b: 1,

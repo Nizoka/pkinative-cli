@@ -22,9 +22,9 @@ import { readCertificate } from './cert.js';
 
 async function readAttributeCertificate(ctx: Ctx): Promise<AttributeCertificate> {
     const obj = await readPkiObject(ctx, getStringFlag(ctx.args.flags, 'input') ?? ctx.args.positionals[0], 'attribute certificate', LABELS.attributeCertificate);
-    // A public-key certificate given here fails on its version: the remedy names the command that reads it (audit D-05).
+    // A public-key certificate or a request given here fails on its version: the remedy names the commands that read them (audit D-05).
     return guard('Cannot read the attribute certificate', () => parseAttributeCertificate(obj.der, parseOptions(ctx)),
-        { PKI_X509_VERSION_INVALID: 'an X.509 public-key certificate is read by: pkinative cert inspect <file>' });
+        { PKI_X509_VERSION_INVALID: 'if the file is a public-key certificate, read it with: pkinative cert inspect <file>; a PKCS#10 request with: pkinative csr inspect <file>' });
 }
 
 const names = (list: readonly GeneralName[] | undefined): string => (list === undefined || list.length === 0 ? '(none)' : list.map(generalName).join(', '));

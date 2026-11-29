@@ -78,7 +78,7 @@ export async function readPkiObject(ctx: Ctx, path: string | undefined, what: st
     const first = objects[0] as PkiObject;
     if (objects.length > 1) {
         throw new CliError(
-            `${first.source} holds ${objects.length} ${labels.join('/')} blocks where one ${what} is expected.`,
+            `${first.source} holds ${[String(objects.length), ...(labels.length === 0 ? [] : [labels.join('/')])].join(' ')} blocks where one ${what} is expected.`,
             1,
             ErrorCode.INPUT,
             { remedy: 'pkinative pem decode <file> --index <n> --encoding der -o <one.der>' },

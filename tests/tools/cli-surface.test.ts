@@ -16,6 +16,9 @@ describe('cli surface (issue #16, the satellite surface contract)', () => {
         expect(s.lists['invocations']).toContain('acert verify-signature');
         expect(s.structured.commands.map((c) => c.name)).toEqual(s.lists['commands']);
         expect(s.structured.flagDefaults['tsp request.hash']).toBe('SHA-256');
+        // Global defaults too, the 22 limits among them: every default of the manifest is in the surface file.
+        expect(s.structured.flagDefaults['global.pem-mode']).toBe('strict');
+        expect(s.structured.flagDefaults['global.max-depth']).toBe('64');
     });
 
     it('names every PKINATIVE_* variable src/ reads, and no other', () => {

@@ -13,8 +13,9 @@ Global options (any command):
   --json            Agent mode: JSON report on stdout, one JSON envelope on
                     stderr ({ ok, command, ... } or { ok: false, error })
   --pretty          Indent JSON output
-  --fields <a,b.c>  With --json: keep only these dot-paths of the report
-  --summary         With --json: the command's minimal report shape
+  --fields <a,b.c>  JSON reports (--json, --format json): keep only these
+                    dot-paths
+  --summary         JSON reports: the command's minimal shape
   --quiet,   -q     No notes or diagnostics on stderr (errors still print)
   --no-color        No ANSI colour (also NO_COLOR; FORCE_COLOR forces it)
   --dry-run         Validate everything, write nothing
@@ -554,9 +555,9 @@ add-attribute:
 
 add-timestamp:
   --token <file>            A TimeStampToken or TimeStampResp that stamps the
-                            signer's SIGNATURE VALUE (cms inspect --fields
-                            signerInfos.signature, hash it, request the
-                            time-stamp over that digest); a token over the
+                            signer's SIGNATURE VALUE (cms inspect --json
+                            --fields signerInfos.signature, hash it, request
+                            the time-stamp over that digest); a token over the
                             content is refused before anything is written
                             (E_INPUT, PKI_REASON_TSP_IMPRINT_MISMATCH)
 

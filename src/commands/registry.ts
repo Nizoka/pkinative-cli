@@ -3,7 +3,7 @@
 // completions, the `schema manifest` subject and the docs-parity tests all
 // derive from these tables. Pure data: no command code is loaded from here.
 
-import { LIMIT_FLAG_NAMES } from '../utils/limits.js';
+import { LIMIT_FLAGS, limitDefault } from '../utils/limits.js';
 
 export interface FlagSpec {
     /** Long name, bare (no dashes). */
@@ -15,9 +15,10 @@ export interface FlagSpec {
     /** May be given several times. */
     readonly repeatable?: boolean;
     /**
-     * The built-in value used when the flag is absent, when it does not depend on other flags or on the input;
-     * the help states it as `(default X)`, and tests/docs/choices.test.ts holds the two to each other.
-     * A config file's presentation keys (`encoding`, `format`) may replace it.
+     * The value leaving the flag out stands for, when that is a fixed value the flag itself accepts. The help
+     * states it as `(default X)` (a limit flag: `pkinative limits`), and tests/docs/choices.test.ts holds the two
+     * to each other. `(default: …)` in the help is a behaviour instead: stdout, the positional, a value derived
+     * from the key. A config file's presentation keys (`encoding`, `format`) may replace a default.
      */
     readonly default?: string;
 }
@@ -73,7 +74,7 @@ export const GLOBAL_FLAGS: readonly FlagSpec[] = [
     { name: 'fields', value: 'a,b.c' },
     { name: 'summary' },
     { name: 'max-content-size', value: 'size', default: '1 GiB' },
-    ...LIMIT_FLAG_NAMES.map((name) => ({ name, value: 'n' })),
+    ...LIMIT_FLAGS.map((limit) => ({ name: limit.flag, value: 'n', default: limitDefault(limit) })),
 ];
 
 // Shared flag specs, so the same flag reads the same everywhere.

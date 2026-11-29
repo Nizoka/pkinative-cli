@@ -104,6 +104,7 @@ export function computeSurface(input: SurfaceInputs): object {
         completionShells: [...SHELLS],
     };
     const flagDefaults: Record<string, string> = {};
+    for (const f of GLOBAL_FLAGS) if (f.default !== undefined) flagDefaults[`global.${f.name}`] = f.default;
     for (const i of all) for (const f of i.flags) if (f.default !== undefined) flagDefaults[`${i.name}.${f.name}`] = f.default;
     const counts: Record<string, number> = Object.fromEntries(Object.entries(lists).map(([k, v]) => [k, v.length]));
     counts['commandsWithoutSubcommands'] = COMMANDS.filter((c) => c.subcommands.length === 0).length;

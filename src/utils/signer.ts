@@ -132,8 +132,9 @@ const isMlDsa = (kind: string): kind is 'ml-dsa-44' | 'ml-dsa-65' | 'ml-dsa-87' 
  * pkinative 1.1.0 names an ML-DSA key but never signs with one (ADR 0026 of the engine): the CLI refuses it by
  * name, with the code the engine gives the same key, before a scheme or a key type is asked for.
  */
-function mlDsaRefusal(kind: string): CliError {
-    return new CliError(`An ${kind.toUpperCase()} private key cannot sign: pkinative verifies ML-DSA signatures but does not create them.`, 1, ErrorCode.UNSUPPORTED, { pkiCode: 'PKI_CRYPTO_KEY_UNSUPPORTED' });
+function mlDsaRefusal(kind: string, namedBy: 'key' | 'hint'): CliError {
+    const subject = namedBy === 'key' ? `An ${kind.toUpperCase()} private key` : `The certificate or public key of the signing key names ${kind.toUpperCase()}: such a key`;
+    return new CliError(`${subject} cannot sign: pkinative verifies ML-DSA signatures but does not create them.`, 1, ErrorCode.UNSUPPORTED, { pkiCode: 'PKI_CRYPTO_KEY_UNSUPPORTED' });
 }
 
 /**
@@ -146,13 +147,13 @@ export async function importKeyFile(ctx: Ctx, path: string | undefined, password
     if (!encrypted) {
         const info = guard('Cannot read the private key', () => parsePrivateKeyInfo(obj.der, parseOptions(ctx)));
         if (info.kind === 'unknown') throw new CliError(`The private key algorithm ${info.algorithm.oid} cannot sign through Web Crypto.`, 1, ErrorCode.UNSUPPORTED);
-        if (isMlDsa(info.kind)) throw mlDsaRefusal(info.kind);
+        if (isMlDsa(info.kind)) throw mlDsaRefusal(info.kind, 'key');
         const algorithm = signatureAlgorithm(ctx, info.kind, info.curve);
         const signer = await guardAsync('Cannot import the private key', () => importPrivateKey(obj.der, { ...parseOptions(ctx), algorithm }));
         return { signer, encrypted, publicKey: derivePublicKey(obj.der) };
     }
     // An encrypted key shows nothing of its algorithm; the certificate or public key the command has does.
-    if (hintAlgorithm !== undefined && isMlDsa(oidName(hintAlgorithm))) throw mlDsaRefusal(oidName(hintAlgorithm));
+    if (hintAlgorithm !== undefined && isMlDsa(oidName(hintAlgorithm))) throw mlDsaRefusal(oidName(hintAlgorithm), 'hint');
     if (password === undefined) {
         throw usageError('The key is encrypted: give its password.', PASSWORD_REMEDY);
     }

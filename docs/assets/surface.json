@@ -2692,6 +2692,30 @@
       "memberNames": "unchanged (pkinative ADR 0018)"
     },
     "flagDefaults": {
+      "global.pem-mode": "strict",
+      "global.max-content-size": "1 GiB",
+      "global.max-input-bytes": "67108864",
+      "global.max-depth": "64",
+      "global.max-nodes": "200000",
+      "global.max-integer-bytes": "8192",
+      "global.max-oid-bytes": "256",
+      "global.max-ber-segments": "10000",
+      "global.max-pem-blocks": "10000",
+      "global.max-extensions": "256",
+      "global.max-general-names": "10000",
+      "global.max-name-attributes": "1024",
+      "global.max-policies": "1024",
+      "global.max-chain-length": "10",
+      "global.max-policy-nodes": "4096",
+      "global.max-revoked-certificates": "1000000",
+      "global.max-ocsp-single-responses": "256",
+      "global.max-paths-explored": "1000",
+      "global.max-signer-infos": "64",
+      "global.max-attributes": "256",
+      "global.max-cms-certificates-and-crls": "1024",
+      "global.max-kdf-iterations": "10000000",
+      "global.max-pkcs12-bags": "4096",
+      "global.max-pkcs12-kdf-iterations": "10000000",
       "pem decode.encoding": "der",
       "oid encode.encoding": "hex",
       "fingerprint.separator": ":",
@@ -2771,7 +2795,7 @@
     },
     {
       "id": "C5",
-      "summary": "The manifest's signing `--hash` value now includes `SHA-1`, and every flag whose help states a literal default carries it as `default` (also `structured.flagDefaults` of the surface file)."
+      "summary": "The manifest's signing `--hash` value now includes `SHA-1`, and every flag that stands for a fixed value when left out carries it as `default` (also `structured.flagDefaults` of the surface file, global flags under `global.`)."
     },
     {
       "id": "C6",
