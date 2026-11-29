@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { COMMANDS } from '../../src/commands/registry.js';
+import { PKI_TO_CLI } from '../../src/utils/pkierr.js';
 import { RUNTIME_VIA, surfaceDocument } from '../../scripts/lib/surface.js';
 
 const frozen = JSON.parse(readFileSync('docs/data/pkinative/api.frozen.json', 'utf8')) as { exports: { name: string; kind: string }[] };
@@ -91,6 +92,10 @@ describe('surface matrix', () => {
             expect(doc.schemaVersion, f).toBe(1);
         }
         expect(JSON.parse(readFileSync('docs/data/pkinative/api.frozen.json', 'utf8')).frozenAt).toBe('1.0.0');
+        // The frozen error registry: the codes PKI_TO_CLI maps are exactly the frozen ones.
+        const frozen = JSON.parse(readFileSync('docs/data/pkinative/errors.frozen.json', 'utf8')) as { schemaVersion: number; codes: { code: string }[] };
+        expect(frozen.schemaVersion).toBe(1);
+        expect(frozen.codes.map((c) => c.code).sort()).toEqual(Object.keys(PKI_TO_CLI).sort());
     });
 
     it('matches the runtime surface of the installed engine', async () => {

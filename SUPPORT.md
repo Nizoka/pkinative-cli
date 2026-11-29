@@ -73,4 +73,4 @@ bc1q2yja00rn7rc2t4un667qsn0hld32dsapfh87rk
 ```
 
 BIP-21 URI, for a wallet that opens links: [`bitcoin:bc1q2yja00rn7rc2t4un667qsn0hld32dsapfh87rk`](bitcoin:bc1q2yja00rn7rc2t4un667qsn0hld32dsapfh87rk).
-Copy the address from this file in the repository, and check its first and last characters in your wallet before you send: a donation is not refundable and buys nothing — neither support nor priority. The same address is in [`funding.json`](funding.json), `package.json` (`npm fund`) and [README.md](README.md); `npm run verify:docs` holds the four copies equal and checks the bech32 checksum.
+Copy the address from this file in the repository, and check its first and last characters in your wallet before you send: a donation is not refundable and buys nothing — neither support nor priority. The same address is in [`funding.json`](funding.json) and [README.md](README.md), and `package.json` (`npm fund`) and `.github/FUNDING.yml` link to this section; `npm run verify:docs` holds the three copies equal and checks the bech32 checksum.

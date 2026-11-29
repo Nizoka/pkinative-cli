@@ -57,7 +57,7 @@ Command-specific success fields (`valid`, `pathLength`, `output`, `bytes` — th
 | `E_CHECK_FAILED` | 1 | A check returned reasons, or `--strict` escalated a warning |
 | `E_RUNTIME` | 1 | Anything else; the fuzz suite holds that no input reaches it |
 
-`pkinative explain <code>` explains any class or engine code; `pkinative schema errors` gives the whole 57 → 13 mapping.
+`pkinative explain <code>` explains any class or engine code; `pkinative schema errors` gives the whole 58 → 13 mapping.
 
 ## 4. The wire form
 

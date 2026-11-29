@@ -25,7 +25,7 @@ run() ─► success envelope | failure envelope ─► exit code      bin.ts: E
 | `src/context.ts` | `Ctx`: io, flags, global options, collected diagnostics, status fields; `parseOptions(ctx)` for every engine call |
 | `src/commands/registry.ts` | Commands, subcommands and flags: the parser's booleans, the unknown-flag refusal, completions, the manifest |
 | `src/core-bridge/index.ts` | The single import of `pkinative`, grouped by capability |
-| `src/utils/pkierr.ts` | `PKI_TO_CLI` (57 → 13), `PKI_REMEDY`, `guard()` |
+| `src/utils/pkierr.ts` | `PKI_TO_CLI` (58 → 13), `PKI_REMEDY`, `guard()` |
 | `src/utils/wire.ts` | `toWire()`: the ADR 0018 wire form |
 | `src/utils/io.ts`, `inflight.ts` | Bounded reads; exclusive or atomic writes; signal cleanup |
 | `src/utils/pki-input.ts` | PEM/DER sniffing, labels, bundles |
@@ -112,8 +112,8 @@ A config file can never set one (it is presentation only, ADR 0007): raising a b
 
 ## 8. pkinative API mapping
 
-Every runtime export of pkinative 1.0.0 and the invocations that call it (`*` = every command that reads or reports PKI objects).
-The 177 type exports are reached through the inputs and reports of these calls; [`docs/data/core-exports.json`](data/core-exports.json) lists all 294.
+Every runtime export of pkinative 1.1.0 and the invocations that call it (`*` = every command that reads or reports PKI objects).
+The 208 type exports are reached through the inputs and reports of these calls; [`docs/data/core-exports.json`](data/core-exports.json) lists all 329 exports.
 
 <!-- BEGIN GENERATED: api-mapping -->
 | Export | Kind | Reached by |

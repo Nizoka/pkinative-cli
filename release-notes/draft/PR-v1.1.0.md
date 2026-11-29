@@ -63,13 +63,20 @@ README, SUPPORT, SECURITY, CONTRIBUTING, ROADMAP, the KNOWLEDGE_BASE, AGENT_CONT
 
 ## Independent audit
 
-An independent verifier agent, prompted from `.claude/skills/release-audit/verifier.md`, ran against this branch: see the ledger summary appended below by the session. The full `/release-audit` is the maintainer's to run.
+**GO** from an independent verifier agent, prompted from `.claude/skills/release-audit/verifier.md`, which checked 11 requirements against the code rather than against this note. It found no blocker and no major issue, and four findings, all fixed in the last commit:
+
+1. Minor: stale engine counts in AGENT_CONTRACT.md and the KNOWLEDGE_BASE ("57 → 13", "177 type exports", "lists all 294"). They are corrected, and verify-docs now holds those phrases too.
+2. Nit: the ML-DSA signing refusal now carries the engine's code for the same key, `pkiCode: PKI_CRYPTO_KEY_UNSUPPORTED`.
+3. Nit: SUPPORT.md now counts the copies of the Bitcoin address correctly.
+4. Minor: `errors.frozen.json` is vendored from `v1.1.0`, and a test holds `PKI_TO_CLI` to its codes.
+
+The verifier did not check the GitHub-side ruleset, a real `publish.yml` run, or ML-DSA verification on Node.js ≥ 24.7, because this host runs 22.23.2; CI's `ci (24)` and `ci (26)` legs exercise that path. The full `/release-audit` (two auditors and a verifier) is the maintainer's to run before tagging.
 
 ## Validation (what actually ran, on Windows 11 Pro 10.0.26200, Node v22.23.2)
 
 | Command | Result |
 |---|---|
-| `npx tsx scripts/gate.ts` | 13 passed, 0 skipped in 130.0 s |
+| `npx tsx scripts/gate.ts` | 13 passed, 0 skipped in 126.8 s (after the audit fixes) |
 | `npx tsx scripts/gate.ts --publish --require-all` | failed at `lint:certs`: zlint and pkilint are not installed on this host (CI installs them) |
 | `npx tsx scripts/gate.ts --publish` | 14 passed, 1 skipped (`lint:certs`, zlint not found) in 153.9 s |
 | `npm run test:coverage` | 783 tests, 2 skipped; 100 / 100 / 100 / 100 % |
@@ -120,4 +127,4 @@ SLSA Build L3, which the engine moves to first. An issue draft for the engine is
 - [x] `git diff --stat` of the bump reads as the bump and the regenerated files, nothing else.
 - [x] The release note and the CHANGELOG entry carry the same bullets.
 - [x] No `Co-Authored-By` trailer and no "generated with" footer anywhere on the branch.
-- [ ] The audit ledger is summarised above with a fix commit for every confirmed blocker and major — or the section says PENDING and this PR is not ready to merge.
+- [x] The audit ledger is summarised above with a fix commit for every confirmed blocker and major — or the section says PENDING and this PR is not ready to merge.

@@ -111,7 +111,7 @@ describe('post-quantum keys (pkinative 1.1.0)', () => {
         expect(JSON.parse(inspect.stdout)).toMatchObject({ kind: 'ml-dsa-44' });
         const check = await cli(['key', 'check', fixture('mldsa44.key.pem'), '--json']);
         expect(check.code).toBe(1);
-        expect(envelope(check.stderr)).toMatchObject({ error: { code: 'E_UNSUPPORTED', message: 'An ML-DSA-44 private key cannot sign: pkinative verifies ML-DSA signatures but does not create them.' } });
+        expect(envelope(check.stderr)).toMatchObject({ error: { code: 'E_UNSUPPORTED', pkiCode: 'PKI_CRYPTO_KEY_UNSUPPORTED', message: 'An ML-DSA-44 private key cannot sign: pkinative verifies ML-DSA signatures but does not create them.' } });
         const sign = await cli(['cms', 'sign', '--content', fixture('content.txt'), '--cert', fixture('mldsa44.crt.pem'), '--key', fixture('mldsa44.key.pem'), '-o', join(emptyDir(), 'x.p7s')]);
         expect(sign.code).toBe(1);
         expect(sign.stderr).toContain('cannot sign');

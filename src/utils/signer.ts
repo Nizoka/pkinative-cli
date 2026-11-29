@@ -135,7 +135,7 @@ export async function importKeyFile(ctx: Ctx, path: string | undefined, password
         // pkinative 1.1.0 names an ML-DSA key but never signs with one (ADR 0026 of the engine):
         // refuse it by name, before the RSA branch of signatureAlgorithm() asks for a scheme.
         if (isMlDsa(info.kind)) {
-            throw new CliError(`An ${info.kind.toUpperCase()} private key cannot sign: pkinative verifies ML-DSA signatures but does not create them.`, 1, ErrorCode.UNSUPPORTED);
+            throw new CliError(`An ${info.kind.toUpperCase()} private key cannot sign: pkinative verifies ML-DSA signatures but does not create them.`, 1, ErrorCode.UNSUPPORTED, { pkiCode: 'PKI_CRYPTO_KEY_UNSUPPORTED' });
         }
         const algorithm = signatureAlgorithm(ctx, info.kind, info.curve);
         const signer = await guardAsync('Cannot import the private key', () => importPrivateKey(obj.der, { ...parseOptions(ctx), algorithm }));
