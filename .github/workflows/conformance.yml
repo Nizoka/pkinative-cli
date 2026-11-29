@@ -58,7 +58,7 @@ jobs:
       # and macOS runners as supported in audit mode only. One step serves the
       # three legs, so the policy is the one the Windows and macOS legs allow.
       - name: Harden the runner
-        uses: step-security/harden-runner@dc2769abcc0fcfbadfc1df54081c1608579ef6b2 # v2.22.2
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
         with:
           egress-policy: audit # 2026-11-29: audit only on Windows/macOS (vendor matrix), and one step serves every leg
 
