@@ -13,7 +13,7 @@
 #     https://gcr.io/v2/oss-fuzz-base/base-builder-javascript/manifests/ubuntu-24-04 \
 #     | grep -i docker-content-digest
 # The ubuntu-24-04 variant, matching `base_os_version` in project.yaml.
-FROM gcr.io/oss-fuzz-base/base-builder-javascript:ubuntu-24-04@sha256:c864b45fd1d0daf0a6716939fcb847dac41859e326f059b4f0ffc6e727fe6556
+FROM gcr.io/oss-fuzz-base/base-builder-javascript:ubuntu-24-04@sha256:f0b73db0ffe73dde2faad91933ccb415bb41177e4aa8d6ec064c9f75e3cad75f
 
 # ClusterFuzzLite validates SANITIZER against address, memory, undefined and
 # coverage, and OSS-Fuzz's `compile` refuses every sanitizer but none and
